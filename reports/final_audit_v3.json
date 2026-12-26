@@ -1,0 +1,106 @@
+{
+  "console_errors": [],
+  "page_errors": [],
+  "checks": [
+    {
+      "check": "overflow:home-desktop",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "self-hosted-fonts-loaded",
+      "ok": true,
+      "detail": "Amiri, Cormorant Garamond, IBM Plex Sans Arabic"
+    },
+    {
+      "check": "hero-motion-reel-modal",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "check": "overflow:desktop:/projects",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/units",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/units/CP-01",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/virtual-tour",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/masterplan",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/amenities",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/investment",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/about",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/book-tour",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/contact",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "overflow:desktop:/favorites",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "check": "favorites-and-compare-persist",
+      "ok": true,
+      "detail": "favs=1"
+    },
+    {
+      "check": "overflow:mobile:home",
+      "ok": true,
+      "detail": "390/390"
+    },
+    {
+      "check": "overflow:mobile:/units",
+      "ok": true,
+      "detail": "390/390"
+    },
+    {
+      "check": "overflow:mobile:/masterplan",
+      "ok": true,
+      "detail": "390/390"
+    },
+    {
+      "check": "overflow:mobile:/virtual-tour",
+      "ok": true,
+      "detail": "390/390"
+    },
+    {
+      "check": "overflow:mobile:/book-tour",
+      "ok": true,
+      "detail": "390/390"
+    }
+  ]
+}

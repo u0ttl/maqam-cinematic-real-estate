@@ -152,11 +152,11 @@ export const BookTourPage: React.FC = () => {
             <div className="form-grid-2">
               <div className="field">
                 <label htmlFor="bt-date">{t('التاريخ المفضل', 'Preferred Date')}</label>
-                <input id="bt-date" type="date" className="input tabular" required value={date} onChange={(e) => setDate(e.target.value)} />
+                <input id="bt-date" type="date" dir="ltr" className="input input-ltr" required value={date} onChange={(e) => setDate(e.target.value)} />
               </div>
               <div className="field">
                 <label htmlFor="bt-time">{t('التوقيت المفضل', 'Preferred Time')}</label>
-                <select id="bt-time" className="select tabular" value={time} onChange={(e) => setTime(e.target.value)}>
+                <select id="bt-time" dir="ltr" className="select input-ltr" value={time} onChange={(e) => setTime(e.target.value)}>
                   <option value="10:00">10:00</option>
                   <option value="13:00">13:00</option>
                   <option value="16:30">16:30 (Golden Hour)</option>
@@ -172,13 +172,13 @@ export const BookTourPage: React.FC = () => {
               </div>
               <div className="field">
                 <label htmlFor="bt-phone">{t('رقم الهاتف', 'Phone')}</label>
-                <input id="bt-phone" className="input" required minLength={5} value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <input id="bt-phone" dir="ltr" className="input input-ltr" required minLength={5} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+00 000 0000" />
               </div>
             </div>
 
             <div className="field">
               <label htmlFor="bt-email">{t('البريد الإلكتروني', 'Email')}</label>
-              <input id="bt-email" type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input id="bt-email" type="email" dir="ltr" className="input input-ltr" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
             </div>
 
             <div className="field">

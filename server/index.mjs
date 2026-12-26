@@ -11,7 +11,11 @@ import { initDatabase } from '../database/seed.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
+const isProd = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 3001);
+if (isProd && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 24)) {
+  console.warn('WARNING: SESSION_SECRET missing or short in production; generating ephemeral secret (sessions will reset on restart).');
+}
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const COOKIE_NAME = 'maqam_session';
 
@@ -23,18 +27,20 @@ app.set('trust proxy', 1);
 
 app.use(
   helmet({
+    hsts: isProd ? { maxAge: 31536000, includeSubDomains: true } : false,
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", "'unsafe-inline'"],
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        fontSrc: ["'self'", 'data:'],
         imgSrc: ["'self'", 'data:', 'blob:'],
+        mediaSrc: ["'self'", 'blob:'],
         connectSrc: ["'self'"],
         frameAncestors: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],
-        upgradeInsecureRequests: null,
+        upgradeInsecureRequests: isProd ? [] : null,
       },
     },
     crossOriginEmbedderPolicy: false,
@@ -43,9 +49,37 @@ app.use(
 
 app.use(express.json({ limit: '100kb' }));
 
+// CSRF protection: verify Origin/Referer matches Host on state-changing API requests
+app.use('/api', (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const origin = req.headers.origin;
+  const referer = req.headers.referer;
+  const host = req.headers.host;
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost !== host) {
+        return res.status(403).json({ error: 'Cross-origin request rejected' });
+      }
+    } catch {
+      return res.status(403).json({ error: 'Invalid Origin header' });
+    }
+  } else if (referer) {
+    try {
+      const refHost = new URL(referer).host;
+      if (refHost !== host) {
+        return res.status(403).json({ error: 'Cross-origin referer rejected' });
+      }
+    } catch {
+      return res.status(403).json({ error: 'Invalid Referer header' });
+    }
+  }
+  next();
+});
+
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: 400,
   standardHeaders: true,
   legacyHeaders: false,
 });

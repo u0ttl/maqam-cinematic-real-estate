@@ -24,12 +24,17 @@ export function initDatabase() {
     return db;
   }
 
-  // Seed default admin account (demo credentials documented clearly in README)
-  const adminUser = process.env.MAQAM_ADMIN_USER || 'admin';
-  const adminPass = process.env.MAQAM_ADMIN_PASS || 'MaqamStudio2026!';
-  db.prepare(
-    'INSERT OR IGNORE INTO admin_users (username, password_hash, role) VALUES (?, ?, ?)'
-  ).run(adminUser, hashPassword(adminPass), 'admin');
+  // Seed admin account — require explicit env credentials in production
+  const isProd = process.env.NODE_ENV === 'production';
+  const adminUser = process.env.MAQAM_ADMIN_USER || (isProd ? '' : 'admin');
+  const adminPass = process.env.MAQAM_ADMIN_PASS || (isProd ? '' : 'MaqamStudio2026!');
+  if (adminUser && adminPass) {
+    db.prepare(
+      'INSERT OR IGNORE INTO admin_users (username, password_hash, role) VALUES (?, ?, ?)'
+    ).run(adminUser, hashPassword(adminPass), 'admin');
+  } else if (isProd) {
+    console.warn('SECURITY: Skipping default admin seed in production because MAQAM_ADMIN_USER / MAQAM_ADMIN_PASS are unset.');
+  }
 
   // Seed Projects
   const insertProject = db.prepare(`

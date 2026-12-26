@@ -876,8 +876,8 @@ export const Maqam3DScene: React.FC<{
           )}
           <div className="viewer-3d-badge">
             {t(
-              'مجسم معماري إجرائي تفاعلي (Three.js) · اسحب للدوران · اضغط على المباني للاستكشاف',
-              'Procedural Interactive 3D Model (Three.js) · Drag to orbit · Click zones to inspect'
+              'مجسم كتلي تفاعلي للدراسة المعمارية · اسحب للدوران · اضغط على الكتل للاستكشاف',
+              'Interactive Architectural Study Maquette · Drag to orbit · Select a volume to inspect'
             )}
           </div>
         </>

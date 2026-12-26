@@ -60,8 +60,8 @@ const ROOMS: TourRoom[] = [
     img: '/images/int-living-gallery.webp',
     hotspots: [
       {
-        x: 72,
-        y: 44,
+        x: 68,
+        y: 62,
         labelAr: 'مدفأة البازلت والترافرتين',
         labelEn: 'Monolithic Hearth',
         detailAr: 'كتلة ترافرتين كاملة تستند إلى قاعدة من البازلت البركاني الداكن.',
@@ -69,7 +69,7 @@ const ROOMS: TourRoom[] = [
       },
       {
         x: 24,
-        y: 62,
+        y: 74,
         labelAr: 'مسبح المرآة اللا متناهي',
         labelEn: 'Mirror Infinity Pool',
         detailAr: 'مسبح مبطّن بحجر الأردواز الداكن يعكس لون السماء والأفق.',
@@ -77,8 +77,8 @@ const ROOMS: TourRoom[] = [
         targetRoom: 'terrace',
       },
       {
-        x: 45,
-        y: 22,
+        x: 56,
+        y: 12,
         labelAr: 'سقف الشرائح الخشبية',
         labelEn: 'Acoustic Oak Ceiling',
         detailAr: 'شرائح بلوط مدخّن تمتص الصدى وتمتد نحو الخارج دون انقطاع.',
@@ -240,10 +240,10 @@ export const VirtualTourPage: React.FC = () => {
         <div className="container page-hero-inner stack-xs">
           <span className="eyebrow">{t('استكشاف داخلي تفاعلي', 'Interactive Multi-Node Tour')}</span>
           <h1 className="page-title">{t('الجولة المعمارية داخل المسكن', 'Interactive Interior Walkthrough')}</h1>
-          <p className="muted" style={{ maxWidth: '62ch', margin: 0 }}>
+          <p className="muted" style={{ maxWidth: '60ch', margin: 0 }}>
             {t(
-              'جولة صور تفاعلية متعددة النقاط بين ستة فراغات متسقة مع نفس المبنى مع تحريك بانورامي أفقي ونقاط شرح للخامات. (تسمية دقيقة: صور معمارية تفاعلية وليست جولة WebGL داخلية حرة بالكامل).',
-              'A multi-node interactive photographic walkthrough across six cohesive rooms with horizontal pan and material hotspots. (Transparently labeled: interactive architectural photography rather than free-roam 3D interiors).'
+              'استكشف ستة فراغات داخلية وخارجية مترابطة بالتحريك البانورامي الأفقي والنقر على نقاط التفاصيل المعمارية.',
+              'Explore six connected interior and terrace spaces with smooth horizontal pan and architectural material hotspots.'
             )}
           </p>
         </div>

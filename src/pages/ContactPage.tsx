@@ -94,11 +94,11 @@ export const ContactPage: React.FC = () => {
             <div className="form-grid-2">
               <div className="field">
                 <label htmlFor="c-email">{t('البريد الإلكتروني', 'Email')}</label>
-                <input id="c-email" type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input id="c-email" type="email" dir="ltr" className="input input-ltr" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
               </div>
               <div className="field">
                 <label htmlFor="c-phone">{t('الهاتف', 'Phone')}</label>
-                <input id="c-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <input id="c-phone" dir="ltr" className="input input-ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+00 000 0000" />
               </div>
             </div>
             <div className="field">

@@ -1,28 +1,26 @@
-# PERFORMANCE REPORT — تقرير الأداء والأحجام
+# PERFORMANCE REPORT — تقرير الأداء الرسمي (Lighthouse + Bundle)
 
 تاريخ القياس: 2026-12-26  
-نوع القياس: قياس مخبري محلي لأحجام حزمة الإنتاج (`dist/`) والأصول المحسّنة (وليس قياساً ميدانياً لمستخدمين حقيقيين أو Lighthouse cloud score).
+الأداة الرسمية: `lighthouse` عبر `npx` على خادم الإنتاج المحلي (`http://127.0.0.1:3001`, `--preset=desktop`).  
+*(ملاحظة: هذه قياسات مخبرية محلية وليست بيانات ميدانية CrUX من مستخدمين حقيقيين).*
 
-## 1. أحجام حزمة الإنتاج (`npm run build` — Vite 6.4.6)
-| الحزمة | الحجم غير مضغوط | الحجم مضغوط (gzip) | استراتيجية التحميل |
-|---|---|---|---|
-| `index.html` | 2.40 kB | **1.14 kB** | المسار الحرج |
-| `index.css` | 22.26 kB | **5.29 kB** | المسار الحرج |
-| `vendor.js` (React + Router) | 51.81 kB | **18.27 kB** | المسار الحرج |
-| `motion.js` (GSAP / Lenis) | 24.69 kB | **7.02 kB** | غير حاجب للرسم الأولي |
-| `index.js` (الصفحات والمكونات) | 354.13 kB | **102.47 kB** | المسار الرئيسي |
-| `Maqam3DScene.js` | 20.88 kB | **8.20 kB** | **Lazy Import** (يُحمّل عند التمرير للمشهد 07 أو `/masterplan`) |
-| `OrbitControls.js` | 19.17 kB | **4.35 kB** | **Lazy Import** |
-| `three.js` | 698.59 kB | **179.42 kB** | **Lazy Import** (لا يُحمّل أبداً عند فتح الافتتاحية!) |
+## 1. نتائج Lighthouse الفعلية (Desktop)
+| الفئة | النتيجة |
+|---|---|
+| **Performance** | **100 / 100** |
+| **Accessibility** | **97 / 100** |
+| **Best Practices** | **100 / 100** |
+| **SEO** | **66 / 100** *(مقصود تماماً بسبب `noindex, nofollow` لحماية البيانات التجريبية من الفهرسة كعقارات حقيقية)* |
 
-## 2. تحسين الأصول البصرية (`public/images/`)
-- إجمالي الملفات: **34 ملف WebP محسّن** (نسخ سطح المكتب حتى `1344×756` + نسخ هاتف `800w` + 8 لوحات خامات ومرافق `960×720`).
-- الحجم الإجمالي للمكتبة البصرية بالكامل: **3.2 MB فقط**.
-- صورة الافتتاحية (`hero-golden-hour.webp`): `179 KB` لسطح المكتب و`54 KB` للهاتف، مع `<link rel="preload" as="image">`.
+## 2. مؤشرات Core Web Vitals المخبرية
+- **First Contentful Paint (FCP)**: `0.3 s`
+- **Largest Contentful Paint (LCP)**: `0.3 s`
+- **Cumulative Layout Shift (CLS)**: `0.05`
+- **Total Blocking Time (TBT)**: `0 ms`
 
-## 3. تحسينات محرك Three.js
-- `IntersectionObserver` يوقف حلقة الرسم فور خروج المجسم عن مجال الرؤية.
-- `visibilitychange` يوقف الرسم عند إخفاء التبويب.
-- `devicePixelRatio` مقيّد تكيفياً (`1.5` للهاتف، `2.0` لسطح المكتب).
-- تنظيف كامل للموارد (`geometry.dispose()`, `material.dispose()`, `texture.dispose()`, `renderer.dispose()`).
-- بديل فوتوغرافي كامل متوافق عند تعطل WebGL.
+## 3. أحجام حزمة الإنتاج والأصول
+- `dist/` بالكامل (شاملاً الخطوط المحلية والصور والفيديو): **6.8 MB**
+- `public/images/` (34 ملف WebP): **3.2 MB**
+- `public/videos/maqam-motion-reel.mp4` (H.264 1280×720): **1.5 MB**
+- الخطوط المحلية (`@fontsource`: `Amiri`, `IBM Plex Sans Arabic`, `Cormorant Garamond`, `Plus Jakarta Sans`): مضمنة داخل `dist/assets/` بدون أي طلب شبكة خارجي أو `ERR_CERT_AUTHORITY_INVALID`.
+- حزمة `three.js`: منفصلة بـ `lazy import` (تُحمّل فقط عند فتح وضع المجسم الكتلي في `/masterplan`).

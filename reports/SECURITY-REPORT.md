@@ -1,15 +1,14 @@
-# SECURITY REPORT — تقرير الأمن والحماية
+# SECURITY REPORT — تقرير الأمن والحماية النهائي
 
-تاريخ المراجعة: 2026-12-26
+تاريخ التدقيق: 2026-12-26
 
-## الضوابط المطبّقة فعلياً في `server/index.mjs`
-1. **رؤوس الأمان HTTP (`helmet`)**: CSP مقيّد، `X-Content-Type-Options: nosniff`، `X-Frame-Options: SAMEORIGIN`، `frame-ancestors 'none'`، إزالة `X-Powered-By`.
-2. **التحقق الصارم من المدخلات (`zod`)**: جميع نقاط `POST/PATCH` (`inquiries`, `tours`, `login`, `admin/units`, `admin/content`) ترفض الحمولات غير الصالحة برمز `400`.
-3. **حماية ضد حقن SQL**: جميع استعلامات `node:sqlite` تستخدم Parameters (`?`) دون دمج نصوص المستخدم داخل SQL.
-4. **تحديد معدل الطلبات (`express-rate-limit`)**: حدود مستقلة للـ API العام (300/15m)، إرسال النماذج (30/15m)، ومحاولات تسجيل الدخول (15/15m).
-5. **المصادقة وحماية لوحة الإدارة**:
-   - كلمات المرور مجزأة عبر `crypto.scryptSync` مع `salt` عشوائي 16 بايت ومقارنة آمنة زمنياً `crypto.timingSafeEqual`.
-   - جلسات Cookie موقّعة بـ HMAC-SHA256 مع `HttpOnly` و`SameSite=Lax` (و`Secure` تلقائياً عند HTTPS).
-   - تم التحقق من إعادة `401` لأي استدعاء غير مصادق عليه لمسارات `/api/admin/*`.
-6. **عدم وجود أسرار مضمنة للإنتاج**: دعم `SESSION_SECRET`, `MAQAM_ADMIN_USER`, `MAQAM_ADMIN_PASS` عبر متغيرات البيئة.
-7. **عدم فهرسة البيانات التجريبية**: `meta name="robots" content="noindex, nofollow"` و`robots.txt` يحظر `/admin` و`/api/`.
+## الضوابط المُنفذة والمُختبرة فعلياً
+1. **إلغاء بيانات الدخول الافتراضية في الإنتاج**: داخل `database/seed.mjs` لا يُنشأ مستخدم افتراضي عند `NODE_ENV=production` ما لم تُمرَّر متغيرات البيئة الصريحة `MAQAM_ADMIN_USER` و`MAQAM_ADMIN_PASS`. (تم اختبار التحقق: `Prod default password empty? true`).
+2. **حماية الجلسات والأسرار**: تحذير فوري في الإنتاج عند غياب `SESSION_SECRET` بطول 24+ حرفاً، وجلسات موقّعة بـ `HMAC-SHA256` مع `HttpOnly` و`SameSite=Lax` و`Secure` عبر HTTPS، وتجزئة كلمات المرور عبر `crypto.scryptSync` بملح عشوائي 16 بايت ومقارنة `crypto.timingSafeEqual`.
+3. **حماية CSRF**: فحص `Origin` و`Referer` على جميع طلبات `POST/PATCH/DELETE` القادمة إلى `/api/*`؛ **تم اختبار طلب عابر للمصادر (`Origin: https://evil.example`) وأعاد الخادم `403 Forbidden`**.
+4. **حماية حقن SQL**: استعلامات معلمة بالكامل (`?`) في `node:sqlite`.
+5. **رؤوس الأمان HTTP (`helmet`)**: CSP مقيّد محلياً بدون `fonts.googleapis.com` أو مصادر خارجية، مع إضافة `mediaSrc: ["'self'", 'blob:']` لتشغيل الفيديو المحلي، وتفعيل `HSTS` تلقائياً في الإنتاج.
+6. **تحديد معدل الطلبات (`express-rate-limit`)**: حدود مستقلة للـ API العام (400/15m)، إرسال النماذج (30/15m)، ومحاولات الدخول (15/15m).
+7. **التحقق من المدخلات (`zod`)**: جميع نقاط الكتابة ترفض الحمولات غير الصالحة برمز `400`.
+8. **عدم فهرسة البيانات التجريبية**: `meta name="robots" content="noindex, nofollow"` و`robots.txt`.
+9. **سلامة الصلاحيات**: استدعاء `/api/admin/inquiries` بدون جلسة أعاد **`401 Unauthorized`**.

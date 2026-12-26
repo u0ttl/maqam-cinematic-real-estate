@@ -1353,3 +1353,366 @@ html[dir='rtl'] .toast {
   gap: 0.75rem;
   flex-wrap: wrap;
 }
+
+/* ==========================================================================
+   V2 CREATIVE DIRECTOR OVERHAUL — Polish, RTL Fixes, DaylightStage & Mobile
+   ========================================================================== */
+
+/* Fix RTL KPI collision: isolate direction strictly inline while keeping text aligned to column start */
+.hero-metrics-band {
+  background: var(--bg-obsidian);
+  padding-block: clamp(1.6rem, 3vw, 2.5rem);
+}
+.hero-meta-strip {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  text-align: start;
+}
+.hero-meta-item {
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  border-inline-start: 1px solid var(--line-dark);
+  padding-inline-start: 1.15rem;
+}
+.hero-meta-item:first-child {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+.metric-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.3vw, 2.05rem);
+  font-weight: 400;
+  color: var(--ink-light);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.metric-value-sm {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+@media (max-width: 768px) {
+  .hero-meta-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.35rem 1rem;
+  }
+  .hero-meta-item:nth-child(odd) {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}
+
+/* Fix RTL Phone/Email/Date input alignment (+00 0000 never reverses) */
+.input-ltr {
+  direction: ltr;
+  text-align: start;
+}
+html[dir='rtl'] .input-ltr {
+  text-align: right;
+}
+
+/* Stronger balanced Hero typography & mobile architectural framing */
+.hero-text-block {
+  max-width: 680px;
+}
+.hero-frame-switcher {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 2rem;
+}
+.hero-frame-btn {
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  .hero-cinematic {
+    min-height: 82svh;
+  }
+  .hero-media img {
+    object-position: 32% 45%;
+  }
+  .hero-title {
+    font-size: clamp(2.35rem, 10vw, 3.2rem);
+    max-width: 13ch;
+  }
+  .hero-actions {
+    gap: 0.65rem;
+  }
+  .hero-frame-switcher {
+    margin-top: 1.35rem;
+    gap: 0.35rem;
+  }
+  .hero-frame-btn {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.74rem;
+  }
+}
+
+/* Brighter Internal Page Heroes so architecture breathes visibly */
+.page-hero-bg {
+  opacity: 0.42;
+}
+.page-hero-scrim {
+  background: linear-gradient(
+      to top,
+      var(--bg-obsidian) 6%,
+      rgba(14, 14, 13, 0.56) 55%,
+      rgba(14, 14, 13, 0.66) 100%
+    ),
+    linear-gradient(to left, rgba(14, 14, 13, 0.62) 0%, rgba(14, 14, 13, 0.12) 65%);
+}
+html[dir='ltr'] .page-hero-scrim {
+  background: linear-gradient(
+      to top,
+      var(--bg-obsidian) 6%,
+      rgba(14, 14, 13, 0.56) 55%,
+      rgba(14, 14, 13, 0.66) 100%
+    ),
+    linear-gradient(to right, rgba(14, 14, 13, 0.62) 0%, rgba(14, 14, 13, 0.12) 65%);
+}
+
+/* Full-Bleed Architectural Statement Plate */
+.full-bleed-plate {
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  min-height: 280px;
+  max-height: 76vh;
+  overflow: hidden;
+  background: var(--bg-obsidian);
+}
+.full-bleed-plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+  transition: transform 1.2s var(--ease-cinematic);
+}
+.full-bleed-plate:hover img {
+  transform: scale(1.025);
+}
+
+/* Asymmetric Threshold Layout */
+.threshold-layout {
+  display: grid;
+  grid-template-columns: 0.72fr 1.28fr;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+.threshold-specs {
+  display: flex;
+  gap: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line-dark);
+}
+@media (max-width: 900px) {
+  .threshold-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Full-Width Interior Showcase Frame */
+.interior-showcase-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 360px;
+  max-height: 74vh;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bg-basalt);
+}
+.interior-showcase-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: fadeZoomIn 0.85s var(--ease-cinematic);
+}
+@keyframes fadeZoomIn {
+  from {
+    opacity: 0.45;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.interior-showcase-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(14, 14, 13, 0.88) 0%,
+    rgba(14, 14, 13, 0.25) 45%,
+    transparent 75%
+  );
+  pointer-events: none;
+}
+.interior-showcase-caption {
+  position: absolute;
+  bottom: clamp(1.25rem, 3vw, 2.5rem);
+  inset-inline-start: clamp(1.25rem, 3vw, 2.5rem);
+  inset-inline-end: clamp(1.25rem, 3vw, 2.5rem);
+  z-index: 2;
+}
+@media (max-width: 640px) {
+  .interior-showcase-frame {
+    aspect-ratio: 4 / 3;
+    min-height: 290px;
+  }
+}
+
+/* Photorealistic Daylight Stage (Scene 07) */
+.daylight-stage {
+  border: 1px solid var(--line-dark);
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--bg-obsidian);
+}
+.daylight-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 68vh;
+  min-height: 300px;
+  overflow: hidden;
+  background: #0d0d0c;
+}
+.daylight-viewport img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.18s linear, transform 0.35s ease-out;
+}
+.daylight-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(14, 14, 13, 0.88) 0%, rgba(14, 14, 13, 0.08) 46%, rgba(14, 14, 13, 0.35) 100%);
+  pointer-events: none;
+}
+.daylight-telemetry {
+  position: absolute;
+  top: 1.15rem;
+  inset-inline-start: 1.25rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.38rem 0.8rem;
+  background: rgba(14, 14, 13, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-dark);
+  border-radius: 2px;
+  font-size: 0.76rem;
+  color: var(--accent-champagne);
+}
+.daylight-caption {
+  position: absolute;
+  bottom: clamp(1rem, 2.5vw, 2rem);
+  inset-inline-start: clamp(1.1rem, 2.8vw, 2.25rem);
+  inset-inline-end: clamp(1.1rem, 2.8vw, 2.25rem);
+  z-index: 2;
+}
+.daylight-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-basalt);
+  border-top: 1px solid var(--line-dark);
+}
+.daylight-hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.daylight-scrubber-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 220px;
+  max-width: 420px;
+}
+.daylight-range {
+  width: 100%;
+  accent-color: #b8935a;
+  cursor: pointer;
+}
+
+/* Reel Modal */
+.reel-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(8, 8, 7, 0.92);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+.reel-modal-inner {
+  width: 100%;
+  max-width: 1040px;
+}
+
+/* Fix Mobile 3D Controls so they NEVER cover the architectural model */
+@media (max-width: 768px) {
+  .viewer-3d-shell {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .viewer-3d-shell > div:first-child {
+    height: 320px !important;
+    flex-shrink: 0;
+  }
+  .viewer-3d-badge {
+    position: static;
+    border: 0;
+    border-top: 1px solid var(--line-dark);
+    font-size: 0.72rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .viewer-3d-controls {
+    position: static;
+    padding: 0.75rem;
+    background: var(--bg-basalt);
+    border-top: 1px solid var(--line-dark);
+    pointer-events: auto;
+  }
+  .viewer-pill-group {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .viewer-info-drawer {
+    position: static;
+    width: 100%;
+    border: 0;
+    border-top: 1px solid var(--accent-bronze-dim);
+  }
+}
+
+/* Ensure Latin font metrics render crisply with Amiri display headings */
+html[lang='ar'] h1,
+html[lang='ar'] h2,
+html[lang='ar'] h3 {
+  line-height: 1.32;
+}
+

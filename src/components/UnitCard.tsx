@@ -78,23 +78,23 @@ export const UnitCard: React.FC<{ unit: Unit }> = ({ unit }) => {
       <div className="unit-card-specs">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
           <Maximize2 size={13} />
-          <span className="tabular">{unit.area_sqm}</span> {t('م²', 'sqm')}
+          <span>{unit.area_sqm} {t('م²', 'm²')}</span>
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
           <BedDouble size={14} />
-          <span className="tabular">{unit.bedrooms}</span> {t('غرف', 'BR')}
+          <span>{unit.bedrooms} {t('غرف', 'BR')}</span>
         </span>
         <span>
-          {t('الطابق', 'Level')} <span className="tabular">{unit.floor}</span>
+          {t('الطابق', 'Level')} {unit.floor}
         </span>
       </div>
 
       <div className="flex-between" style={{ marginTop: 'auto' }}>
         <div>
           <span className="muted" style={{ fontSize: '0.72rem', display: 'block' }}>
-            {t('السعر التصوري', 'Indicative Price')}
+            {t('السعر', 'Price')}
           </span>
-          <strong className="tabular" style={{ fontSize: '1.08rem', fontWeight: 500, color: 'var(--accent-champagne)' }}>
+          <strong className="metric-value-sm" style={{ color: 'var(--accent-champagne)' }}>
             {formatPrice(unit.price)}
           </strong>
         </div>

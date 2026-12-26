@@ -1,36 +1,33 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Compass, Eye } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass, Eye, Film, X } from 'lucide-react';
 import { api } from '../api';
 import type { MaterialItem, Project, Unit } from '../types';
 import { useApp } from '../context/AppContext';
 import { UnitCard } from '../components/UnitCard';
-
-const LazyMaqam3D = React.lazy(() =>
-  import('../components/Maqam3DScene').then((m) => ({ default: m.Maqam3DScene }))
-);
+import { DaylightStage } from '../components/DaylightStage';
 
 const HERO_FRAMES = [
   {
     id: 'golden',
     src: '/images/hero-golden-hour.webp',
     srcMobile: '/images/hero-golden-hour-800.webp',
-    labelAr: 'الغروب الذهبي',
+    labelAr: 'الغروب',
     labelEn: 'Golden Hour',
   },
   {
     id: 'twilight',
     src: '/images/hero-twilight-blue.webp',
     srcMobile: '/images/hero-twilight-blue-800.webp',
-    labelAr: 'ساعة الغسق',
+    labelAr: 'الغسق',
     labelEn: 'Blue Hour',
   },
   {
     id: 'dawn',
     src: '/images/hero-dawn-aerial.webp',
     srcMobile: '/images/hero-dawn-aerial-800.webp',
-    labelAr: 'مشهد الفجر الجوي',
-    labelEn: 'Dawn Aerial',
+    labelAr: 'الفجر',
+    labelEn: 'Dawn',
   },
 ];
 
@@ -42,16 +39,18 @@ const INTERIOR_SCENES = [
     descAr: 'جدران ترافرتين مصقولة بارتفاع مزدوج وموقد بازلتي ينفتحان مباشرة على مسبح المرآة والأفق البحري.',
     descEn: 'Double-height honed travertine walls and a dark basalt hearth opening directly onto the infinity pool and sea horizon.',
     img: '/images/int-living-gallery.webp',
-    area: '85 m²',
+    areaAr: '85 م²',
+    areaEn: '85 m²',
   },
   {
     id: 'kitchen',
     titleAr: 'المطبخ والطعام',
     titleEn: 'Kitchen & Dining',
-    descAr: 'جزيرة مطبخ منحوتة من قطعة ترافرتين بطول ٥ أمتار مع خزائن بلوط مدخّن تخفي الأجهزة بالكامل.',
+    descAr: 'جزيرة مطبخ منحوتة من قطعة ترافرتين بطول 5 أمتار مع خزائن بلوط مدخّن تخفي الأجهزة بالكامل.',
     descEn: 'A sculpted 5-meter monolithic travertine island paired with smoked-oak pocket millwork and sea-facing dining.',
     img: '/images/int-kitchen-dining.webp',
-    area: '58 m²',
+    areaAr: '58 م²',
+    areaEn: '58 m²',
   },
   {
     id: 'master',
@@ -60,7 +59,8 @@ const INTERIOR_SCENES = [
     descAr: 'غرفة نوم معلّقة بواجهة زجاجية زاوية تمتد نحو البحر المفتوح مع سقف بلوط مدخّن وشرائح برونز للخصوصية.',
     descEn: 'A cantilevered corner-glass suite poised above the cliff with smoked-oak soffits and bronze privacy louvers.',
     img: '/images/int-master-suite.webp',
-    area: '64 m²',
+    areaAr: '64 م²',
+    areaEn: '64 m²',
   },
   {
     id: 'spa',
@@ -69,7 +69,8 @@ const INTERIOR_SCENES = [
     descAr: 'حوض استحمام منحوت من الترافرتين يطل مباشرة على فناء زيتون خاص والبحر في هدوء تام.',
     descEn: 'A freestanding carved travertine soaking vessel oriented toward a secluded olive courtyard and coastal mist.',
     img: '/images/int-spa-bathroom.webp',
-    area: '36 m²',
+    areaAr: '36 م²',
+    areaEn: '36 m²',
   },
 ];
 
@@ -81,9 +82,8 @@ export const HomePage: React.FC = () => {
   const [materials, setMaterials] = useState<MaterialItem[]>([]);
   const [activeInterior, setActiveInterior] = useState(0);
   const [activeMaterial, setActiveMaterial] = useState(0);
-  const [mount3D, setMount3D] = useState(false);
+  const [reelOpen, setReelOpen] = useState(false);
 
-  // Quick tour form
   const [qName, setQName] = useState('');
   const [qEmail, setQEmail] = useState('');
   const [qPhone, setQPhone] = useState('');
@@ -91,15 +91,11 @@ export const HomePage: React.FC = () => {
   const [qStatus, setQStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [qError, setQError] = useState('');
 
-  const scene3DRef = useRef<HTMLDivElement | null>(null);
   const pageRef = useRef<HTMLDivElement | null>(null);
   const Arrow = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   useEffect(() => {
-    document.title = t(
-      'مَقَام | MAQAM — حيث يسكن الضوء في الحجر',
-      'MAQAM | مَقَام — Where Light Inhabits Stone'
-    );
+    document.title = t('مَقَام | MAQAM — حيث يسكن الضوء في الحجر', 'MAQAM | مَقَام — Where Light Inhabits Stone');
     Promise.all([api.getProjects(), api.getUnits({ status: 'available' }), api.getMaterials()])
       .then(([p, u, m]) => {
         setProjects(p);
@@ -109,24 +105,6 @@ export const HomePage: React.FC = () => {
       .catch(() => {});
   }, [lang]);
 
-  // Lazy mount 3D engine only when scrolled near Scene 07
-  useEffect(() => {
-    const el = scene3DRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setMount3D(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: '250px' }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  // Scroll-triggered reveals with IntersectionObserver (respects reduced motion)
   useEffect(() => {
     const root = pageRef.current;
     if (!root) return;
@@ -140,7 +118,7 @@ export const HomePage: React.FC = () => {
           }
         }
       },
-      { threshold: 0.12 }
+      { threshold: 0.1 }
     );
     targets.forEach((node) => io.observe(node));
     return () => io.disconnect();
@@ -151,7 +129,7 @@ export const HomePage: React.FC = () => {
   const heroSubtitle =
     content.hero_subtitle?.[lang] ||
     t(
-      '٤٤ مسكناً معمارياً نادراً منحوتاً فوق جرف بازلتي يطل على الأفق المفتوح',
+      '44 مسكناً معمارياً نادراً منحوتاً فوق جرف بازلتي يطل على الأفق المفتوح',
       'Forty-four architectural residences poised above volcanic basalt and open sea'
     );
 
@@ -168,13 +146,13 @@ export const HomePage: React.FC = () => {
         preferred_date: qDate,
         preferred_time: '16:30',
         project_slug: 'cliff-pavilions',
-        notes: 'Submitted via homepage Scene 09 quick concierge form',
+        notes: 'Submitted via homepage concierge form',
       });
       setQStatus('success');
       setQName('');
       setQEmail('');
       setQPhone('');
-      showToast(t('تم تسجيل طلب الجولة بنجاح', 'Tour request recorded successfully'));
+      showToast(t('تم تسجيل طلب الزيارة الخاصة بنجاح', 'Private viewing request confirmed'));
     } catch (err) {
       setQStatus('error');
       setQError(err instanceof Error ? err.message : t('تعذر إرسال الطلب', 'Submission failed'));
@@ -183,7 +161,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <div ref={pageRef}>
-      {/* ================= SCENE 01: CINEMATIC HERO ================= */}
+      {/* ================= SCENE 01: RESTRAINED CINEMATIC HERO ================= */}
       <section className="hero-cinematic" aria-label={t('الافتتاحية السينمائية', 'Cinematic Hero')}>
         <div className="hero-media">
           <picture>
@@ -199,24 +177,26 @@ export const HomePage: React.FC = () => {
         <div className="hero-scrim" />
 
         <div className="container hero-content">
-          <span className="eyebrow">
-            {t('رأس السَّديم · مشروع معماري تصوري تجريبي', 'Ras Al-Sadeem · Conceptual Architectural Showcase')}
-          </span>
-          <h1 className="hero-title">{heroTitle}</h1>
-          <p className="hero-subtitle">{heroSubtitle}</p>
+          <div className="hero-text-block">
+            <span className="eyebrow">{t('رأس السَّديم · مساكن الجرف الساحلي', 'Ras Al-Sadeem · Cliffside Sanctuary')}</span>
+            <h1 className="hero-title">{heroTitle}</h1>
+            <p className="hero-subtitle">{heroSubtitle}</p>
 
-          <div className="hero-actions">
-            <Link to="/units" className="btn btn-primary" id="hero-explore-cta">
-              <span>{t('استكشف المساكن', 'Explore Residences')}</span>
-              <Arrow size={17} />
-            </Link>
-            <Link to="/book-tour" className="btn btn-outline" id="hero-tour-cta">
-              {t('احجز جولة خاصة', 'Book Private Tour')}
-            </Link>
-            <Link to="/virtual-tour" className="btn btn-ghost">
-              <Eye size={16} />
-              <span>{t('الجولة الافتراضية', 'Virtual Tour')}</span>
-            </Link>
+            <div className="hero-actions">
+              <Link to="/units" className="btn btn-primary" id="hero-explore-cta">
+                <span>{t('استكشف المساكن', 'Explore Residences')}</span>
+                <Arrow size={17} />
+              </Link>
+              <button
+                type="button"
+                className="btn btn-outline"
+                id="hero-film-cta"
+                onClick={() => setReelOpen(true)}
+              >
+                <Film size={16} />
+                <span>{t('الفيلم المعماري', 'Watch Reel')}</span>
+              </button>
+            </div>
           </div>
 
           <div className="hero-frame-switcher" role="group" aria-label={t('إضاءة المشهد الرئيسي', 'Hero lighting view')}>
@@ -231,110 +211,101 @@ export const HomePage: React.FC = () => {
               </button>
             ))}
           </div>
+        </div>
+      </section>
 
-          <div className="hero-meta-strip">
-            <div className="hero-meta-item">
-              <strong className="tabular">44</strong>
-              <span>{t('وحدة سكنية محدودة (تصورية)', 'Limited Conceptual Residences')}</span>
-            </div>
-            <div className="hero-meta-item">
-              <strong className="tabular">285–840 m²</strong>
-              <span>{t('نطاق المساحات الداخلية', 'Interior Floor Area Range')}</span>
-            </div>
-            <div className="hero-meta-item">
-              <strong className="tabular">270°</strong>
-              <span>{t('إطلالة بحرية مفتوحة', 'Open Horizon Exposure')}</span>
-            </div>
-            <div className="hero-meta-item">
-              <strong>{t('ترافرتين وبازلت', 'Travertine & Basalt')}</strong>
-              <span>{t('لغة مواد موحدة بالكامل', 'Monolithic Material Language')}</span>
-            </div>
+      {/* Quiet Architectural Key Figures Band (cleanly separated from hero photograph!) */}
+      <section className="hero-metrics-band hairline-b">
+        <div className="container hero-meta-strip">
+          <div className="hero-meta-item">
+            <strong className="metric-value">44</strong>
+            <span>{t('مسكناً محدوداً', 'Limited Residences')}</span>
+          </div>
+          <div className="hero-meta-item">
+            <strong className="metric-value">285–840 {t('م²', 'm²')}</strong>
+            <span>{t('نطاق المساحات الداخلية', 'Interior Floor Area')}</span>
+          </div>
+          <div className="hero-meta-item">
+            <strong className="metric-value">270°</strong>
+            <span>{t('إطلالة بحرية مفتوحة', 'Open Horizon Exposure')}</span>
+          </div>
+          <div className="hero-meta-item">
+            <strong className="metric-value">{t('ترافرتين وبازلت', 'Travertine & Basalt')}</strong>
+            <span>{t('لغة مواد موحدة بالكامل', 'Monolithic Material Language')}</span>
           </div>
         </div>
       </section>
 
-      {/* ================= SCENE 02: CARVING STONE INTO CLIFF ================= */}
-      <section className="section section-basalt hairline-b">
-        <div className="container split-grid">
-          <div className="stack-md reveal">
-            <span className="eyebrow">{t('الفصل ٠٢ · الفلسفة المعمارية', 'Chapter 02 · Architectural Ethos')}</span>
-            <h2 style={{ fontSize: 'clamp(2.1rem, 4vw, 3.6rem)' }}>
-              {t('نحت الكتلة الأفقية في قلب الجرف', 'Carving Horizontal Stillness into Rock')}
+      {/* ================= SCENE 02: EDITORIAL STATEMENT + FULL-BLEED 21:9 PLATE ================= */}
+      <section className="section section-basalt hairline-b" style={{ paddingBottom: 0 }}>
+        <div className="container reveal" style={{ maxWidth: '880px', textAlign: 'center', marginBottom: 'clamp(2.5rem, 5vw, 4rem)' }}>
+          <span className="eyebrow" style={{ justifyContent: 'center' }}>
+            {t('الفصل 02 · الفلسفة المعمارية', 'Chapter 02 · Architectural Ethos')}
+          </span>
+          <h2 style={{ fontSize: 'clamp(2.2rem, 4.5vw, 4rem)', marginBlock: '1rem 1.25rem' }}>
+            {content.philosophy_lead?.[lang] ||
+              t(
+                'لا نضيف مبنى فوق الأرض، بل نستخرج مساحة سكنية صامتة من خط الأفق والصخر.',
+                'We do not place a building on land; we carve a silent vessel for living out of rock and horizon.'
+              )}
+          </h2>
+          <Link to="/about" className="link-editorial">
+            <span>{t('اقرأ البيان المعماري', 'Read the Architectural Manifesto')}</span>
+            <Arrow size={16} />
+          </Link>
+        </div>
+
+        <div className="full-bleed-plate reveal">
+          <img
+            src="/images/ext-cliff-profile.webp"
+            alt={t('الواجهة الجانبية الكابولية لمجمع مَقَام فوق الجرف', 'Dramatic cantilevered side profile above the sea cliff')}
+            loading="lazy"
+          />
+        </div>
+      </section>
+
+      {/* ================= SCENE 03: CROSSING THE THRESHOLD (ASYMMETRIC EDITORIAL) ================= */}
+      <section className="section hairline-b">
+        <div className="container threshold-layout reveal">
+          <div className="threshold-copy stack-md">
+            <span className="eyebrow">{t('الفصل 03 · لحظة الوصول', 'Chapter 03 · The Threshold')}</span>
+            <h2 style={{ fontSize: 'clamp(2rem, 3.6vw, 3.2rem)' }}>
+              {t('من الأفق المفتوح إلى سكون الفناء الداخلي', 'From Open Horizon to Sheltered Sanctuary')}
             </h2>
-            <p className="muted" style={{ maxWidth: '52ch', margin: 0 }}>
-              {content.philosophy_lead?.[lang] ||
-                t(
-                  'لا نضيف مبنى فوق الأرض، بل نستخرج مساحة سكنية صامتة من خط الأفق والصخر.',
-                  'We do not place a building on land; we carve a silent vessel for living out of rock and horizon.'
-                )}
-            </p>
-            <p className="muted" style={{ maxWidth: '52ch', margin: 0 }}>
+            <p className="muted" style={{ maxWidth: '42ch', margin: 0 }}>
               {t(
-                'ترتكز المستويات الثلاثة الكابولية على قاعدة من الخرسانة البازلتية الداكنة، وتحتمي بشرائح برونزية رأسية تعكس إيقاع الظل والضوء على جدران الترافرتين المصقول من شروق الفجر حتى سكون الليل.',
-                'Three cantilevered travertine planes anchor deep into a charcoal basalt plinth, shielded by fluted aged-bronze louvers that translate coastal sun into quiet linear shadows across every interior.'
+                'يقودك ممر حجري هادئ بين أشجار الزيتون المعمّر إلى مظلة ترافرتين منخفضة وبوابة محورية من البلوط المدخّن، لتعبر بعدها مباشرة إلى صالة زجاجية ينفتح فيها البحر أمامك بلا عوائق.',
+                'Stepping-stones wind past ancient olive trees beneath a low travertine canopy, giving way through a monumental smoked-oak pivot door directly to an unbroken view of the sea.'
               )}
             </p>
-            <div>
-              <Link to="/about" className="link-editorial">
-                <span>{t('اقرأ رؤية الاستوديو والمعماري', 'Read the Architectural Manifesto')}</span>
-                <Arrow size={16} />
-              </Link>
+            <div className="threshold-specs">
+              <div>
+                <span className="metric-value-sm">4.8 m</span>
+                <span className="muted" style={{ fontSize: '0.78rem', display: 'block' }}>{t('بروز كابولي حر', 'Cantilever Span')}</span>
+              </div>
+              <div>
+                <span className="metric-value-sm">2700 K</span>
+                <span className="muted" style={{ fontSize: '0.78rem', display: 'block' }}>{t('إنارة معمارية دافئة', 'Architectural Glow')}</span>
+              </div>
             </div>
           </div>
 
-          <div className="media-frame aspect-16-10 reveal">
-            <img
-              src="/images/ext-cliff-profile.webp"
-              alt={t('الواجهة الجانبية الكابولية لمجمع مَقَام فوق الجرف', 'Dramatic cantilevered side profile above the sea cliff')}
-              loading="lazy"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ================= SCENE 03: CROSSING THE THRESHOLD ================= */}
-      <section className="section hairline-b">
-        <div className="container split-grid reverse">
-          <div className="media-frame aspect-16-10 reveal">
+          <div className="media-frame aspect-16-10">
             <img
               src="/images/ext-entrance-approach.webp"
               alt={t('فناء الوصول الرئيسي وبوابة البلوط المدخّن', 'Arrival courtyard and pivoted smoked-oak entrance')}
               loading="lazy"
             />
           </div>
-
-          <div className="stack-md reveal">
-            <span className="eyebrow">{t('الفصل ٠٣ · لحظة الوصول', 'Chapter 03 · The Threshold')}</span>
-            <h2 style={{ fontSize: 'clamp(2rem, 3.6vw, 3.2rem)' }}>
-              {t('من صخب العالم إلى سكون الفناء الداخلي', 'From Open Horizon to Sheltered Sanctuary')}
-            </h2>
-            <p className="muted" style={{ maxWidth: '50ch', margin: 0 }}>
-              {t(
-                'يقودك ممر حجري هادئ بين أشجار الزيتون المعمّر إلى مظلة ترافرتين منخفضة وبوابة محورية من البلوط المدخّن، لتعبر بعدها مباشرة إلى صالة زجاجية ينفتح فيها البحر أمامك بلا عوائق.',
-                'Stepping-stones wind past ancient olive trees beneath a low travertine canopy, giving way through a monumental smoked-oak pivot door directly to an unbroken view of the sea.'
-              )}
-            </p>
-            <div className="flex-row" style={{ gap: '1.5rem', paddingTop: '0.5rem' }}>
-              <div>
-                <div className="tabular" style={{ fontSize: '1.35rem', color: 'var(--accent-champagne)' }}>4.8 m</div>
-                <div className="muted" style={{ fontSize: '0.78rem' }}>{t('بروز كابولي حر', 'Cantilever Span')}</div>
-              </div>
-              <div style={{ width: '1px', height: '34px', background: 'var(--line-dark)' }} />
-              <div>
-                <div className="tabular" style={{ fontSize: '1.35rem', color: 'var(--accent-champagne)' }}>2700 K</div>
-                <div className="muted" style={{ fontSize: '0.78rem' }}>{t('إضاءة معمارية دافئة', 'Architectural Glow')}</div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* ================= SCENE 04: ASYMMETRIC PORTFOLIO ================= */}
+      {/* ================= SCENE 04: ASYMMETRIC MONOGRAPH PORTFOLIO ================= */}
       <section className="section section-basalt hairline-b">
         <div className="container">
           <div className="flex-between mb-4 reveal" style={{ alignItems: 'flex-end' }}>
             <div className="stack-xs">
-              <span className="eyebrow">{t('الفصل ٠٤ · المحفظة العقارية', 'Chapter 04 · The Collection')}</span>
+              <span className="eyebrow">{t('الفصل 04 · المحفظة العقارية', 'Chapter 04 · The Collection')}</span>
               <h2 style={{ fontSize: 'clamp(2.1rem, 4vw, 3.6rem)' }}>
                 {t('ثلاثة أنماط سكنية بهوية واحدة', 'Three Expressions of One Language')}
               </h2>
@@ -357,7 +328,7 @@ export const HomePage: React.FC = () => {
                 </div>
                 <div className="project-editorial-meta">
                   <div>
-                    <span className="muted tabular" style={{ fontSize: '0.78rem' }}>
+                    <span className="muted" style={{ fontSize: '0.78rem', display: 'block' }}>
                       0{idx + 1} · {p.total_units} {t('وحدة', 'units')}
                     </span>
                     <h3 style={{ fontSize: 'clamp(1.5rem, 2.4vw, 2.15rem)', marginTop: '0.2rem' }}>
@@ -369,9 +340,9 @@ export const HomePage: React.FC = () => {
                   </div>
                   <div style={{ textAlign: 'end', flexShrink: 0 }}>
                     <span className="muted" style={{ fontSize: '0.72rem', display: 'block' }}>
-                      {t('تبدأ من (تصوري)', 'From (Indicative)')}
+                      {t('تبدأ من', 'Starting From')}
                     </span>
-                    <strong className="tabular" style={{ color: 'var(--accent-champagne)', fontWeight: 500 }}>
+                    <strong className="metric-value-sm" style={{ color: 'var(--accent-champagne)' }}>
                       {formatPrice(p.starting_price)}
                     </strong>
                   </div>
@@ -382,19 +353,19 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* ================= SCENE 05: INSIDE THE RESIDENCE ================= */}
+      {/* ================= SCENE 05: FULL-WIDTH INTERIOR GALLERY ================= */}
       <section className="section hairline-b">
         <div className="container">
           <div className="flex-between mb-3 reveal" style={{ alignItems: 'flex-end' }}>
             <div className="stack-xs">
-              <span className="eyebrow">{t('الفصل ٠٥ · داخل المسكن', 'Chapter 05 · Spatial Interiors')}</span>
+              <span className="eyebrow">{t('الفصل 05 · داخل المسكن', 'Chapter 05 · Spatial Interiors')}</span>
               <h2 style={{ fontSize: 'clamp(2rem, 3.8vw, 3.4rem)' }}>
                 {t('رحلة في هدوء الفراغ الداخلي', 'Measured Quiet in Every Room')}
               </h2>
             </div>
             <Link to="/virtual-tour" className="btn btn-outline btn-sm">
               <Eye size={15} />
-              <span>{t('افتح الجولة الافتراضية', 'Launch Virtual Tour')}</span>
+              <span>{t('الجولة التفاعلية', 'Interactive Tour')}</span>
             </Link>
           </div>
 
@@ -408,33 +379,30 @@ export const HomePage: React.FC = () => {
                 className={`interior-tab ${activeInterior === i ? 'active' : ''}`}
                 onClick={() => setActiveInterior(i)}
               >
-                {lang === 'ar' ? s.titleAr : s.titleEn}
+                <span style={{ opacity: 0.65 }}>0{i + 1}</span>
+                <span>{lang === 'ar' ? s.titleAr : s.titleEn}</span>
               </button>
             ))}
           </div>
 
-          <div className="split-grid reveal">
-            <div className="media-frame aspect-16-9">
-              <img
-                src={INTERIOR_SCENES[activeInterior].img}
-                alt={lang === 'ar' ? INTERIOR_SCENES[activeInterior].titleAr : INTERIOR_SCENES[activeInterior].titleEn}
-                loading="lazy"
-              />
-            </div>
-            <div className="stack-md">
-              <span className="tabular" style={{ color: 'var(--accent-champagne)', fontSize: '0.88rem' }}>
-                0{activeInterior + 1} / 04 · {INTERIOR_SCENES[activeInterior].area}
+          <div className="interior-showcase-frame reveal">
+            <img
+              key={INTERIOR_SCENES[activeInterior].id}
+              src={INTERIOR_SCENES[activeInterior].img}
+              alt={lang === 'ar' ? INTERIOR_SCENES[activeInterior].titleAr : INTERIOR_SCENES[activeInterior].titleEn}
+              loading="lazy"
+            />
+            <div className="interior-showcase-scrim" />
+            <div className="interior-showcase-caption">
+              <span style={{ color: 'var(--accent-champagne)', fontSize: '0.84rem' }}>
+                0{activeInterior + 1} / 04 · {lang === 'ar' ? INTERIOR_SCENES[activeInterior].areaAr : INTERIOR_SCENES[activeInterior].areaEn}
               </span>
-              <h3 style={{ fontSize: 'clamp(1.8rem, 3vw, 2.75rem)' }}>
+              <h3 style={{ fontSize: 'clamp(1.65rem, 2.8vw, 2.5rem)', marginBlock: '0.2rem 0.45rem' }}>
                 {lang === 'ar' ? INTERIOR_SCENES[activeInterior].titleAr : INTERIOR_SCENES[activeInterior].titleEn}
               </h3>
-              <p className="muted" style={{ maxWidth: '46ch', margin: 0 }}>
+              <p className="muted" style={{ margin: 0, maxWidth: '50ch', fontSize: '0.92rem' }}>
                 {lang === 'ar' ? INTERIOR_SCENES[activeInterior].descAr : INTERIOR_SCENES[activeInterior].descEn}
               </p>
-              <Link to="/units" className="link-editorial">
-                <span>{t('استعرض الوحدات والمخططات', 'Explore Units & Floor Plans')}</span>
-                <Arrow size={16} />
-              </Link>
             </div>
           </div>
         </div>
@@ -444,7 +412,7 @@ export const HomePage: React.FC = () => {
       <section className="section section-travertine">
         <div className="container">
           <div className="stack-xs mb-4 reveal">
-            <span className="eyebrow eyebrow-dark">{t('الفصل ٠٦ · حوار الخامات', 'Chapter 06 · Materiality')}</span>
+            <span className="eyebrow eyebrow-dark">{t('الفصل 06 · حوار الخامات', 'Chapter 06 · Materiality')}</span>
             <h2 style={{ fontSize: 'clamp(2.1rem, 4vw, 3.6rem)', color: 'var(--ink-dark)' }}>
               {t('أربع خامات صادقة تتقادم بجمال', 'Four Honest Materials Built to Age')}
             </h2>
@@ -469,9 +437,7 @@ export const HomePage: React.FC = () => {
                         {lang === 'ar' ? m.finish_ar : m.finish_en}
                       </span>
                     </div>
-                    <span className="tabular" style={{ fontSize: '0.78rem', color: '#7c5f31' }}>
-                      0{i + 1}
-                    </span>
+                    <span style={{ fontSize: '0.78rem', color: '#7c5f31' }}>0{i + 1}</span>
                   </button>
                 ))}
               </div>
@@ -484,15 +450,13 @@ export const HomePage: React.FC = () => {
                     loading="lazy"
                   />
                 </div>
-                <div className="flex-between" style={{ paddingTop: '0.4rem' }}>
-                  <div>
-                    <strong style={{ color: 'var(--ink-dark)', fontSize: '0.92rem' }}>
-                      {t('موضع الاستخدام:', 'Application:')}{' '}
-                    </strong>
-                    <span style={{ color: 'var(--ink-dark-muted)', fontSize: '0.9rem' }}>
-                      {lang === 'ar' ? materials[activeMaterial].application_ar : materials[activeMaterial].application_en}
-                    </span>
-                  </div>
+                <div style={{ paddingTop: '0.4rem', borderTop: '1px solid var(--line-light)' }}>
+                  <strong style={{ color: 'var(--ink-dark)', fontSize: '0.9rem' }}>
+                    {t('موضع الاستخدام:', 'Application:')}{' '}
+                  </strong>
+                  <span style={{ color: 'var(--ink-dark-muted)', fontSize: '0.9rem' }}>
+                    {lang === 'ar' ? materials[activeMaterial].application_ar : materials[activeMaterial].application_en}
+                  </span>
                 </div>
               </div>
             </div>
@@ -500,58 +464,42 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* ================= SCENE 07: INTERACTIVE 3D DAY/NIGHT ENGINE ================= */}
-      <section className="section section-basalt hairline-b" ref={scene3DRef}>
+      {/* ================= SCENE 07: PHOTOREALISTIC DAWN-TO-NIGHT SOLAR STAGE ================= */}
+      <section className="section section-basalt hairline-b">
         <div className="container">
           <div className="flex-between mb-3 reveal" style={{ alignItems: 'flex-end' }}>
             <div className="stack-xs">
-              <span className="eyebrow">{t('الفصل ٠٧ · من الفجر إلى الليل', 'Chapter 07 · Daylight to Night')}</span>
+              <span className="eyebrow">{t('الفصل 07 · من الفجر إلى الليل', 'Chapter 07 · Daylight to Night')}</span>
               <h2 style={{ fontSize: 'clamp(2.1rem, 4vw, 3.6rem)' }}>
-                {t('تحكّم في الشمس واستكشف المجسم ثلاثي الأبعاد', 'Orbit the Architecture Across Four Hours')}
+                {t('إيقاع الضوء الطبيعي عبر ساعات اليوم', 'One Architecture Across Four Hours')}
               </h2>
-              <p className="muted" style={{ maxWidth: '58ch', margin: '0.3rem 0 0' }}>
+              <p className="muted" style={{ maxWidth: '58ch', margin: '0.25rem 0 0' }}>
                 {t(
-                  'انتقل فعلياً بين الفجر والظهيرة والغروب والليل لمتابعة تغير زاوية الشمس والظلال وتوهج النوافذ الداخلية، أو فعّل وضع تفكيك الطوابق.',
-                  'Shift sun elevation, sky gradient, shadows, and 2700K interior lighting in real time, or toggle the exploded architectural view.'
+                  'حرّك شريط الوقت للتنقل بسلاسة بين لقطات الفجر والظهيرة والغروب الذهبي وسكون الليل.',
+                  'Scrub the solar timeline smoothly across matched dawn, noon, golden hour, and starry night frames.'
                 )}
               </p>
             </div>
             <Link to="/masterplan" className="btn btn-outline btn-sm">
               <Compass size={15} />
-              <span>{t('المخطط العام الكامل', 'Full Masterplan')}</span>
+              <span>{t('استكشف المخطط العام', 'Open Masterplan')}</span>
             </Link>
           </div>
 
-          {mount3D ? (
-            <Suspense
-              fallback={
-                <div className="viewer-3d-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span className="muted">{t('جاري تحميل محرك Three.js...', 'Loading Three.js engine...')}</span>
-                </div>
-              }
-            >
-              <LazyMaqam3D initialTime="sunset" compact />
-            </Suspense>
-          ) : (
-            <div className="viewer-3d-shell">
-              <img
-                src="/images/hero-golden-hour.webp"
-                alt={t('معاينة مجسم مَقَام', 'MAQAM 3D preview poster')}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            </div>
-          )}
+          <div className="reveal">
+            <DaylightStage />
+          </div>
         </div>
       </section>
 
-      {/* ================= SCENE 08: MASTERPLAN & FEATURED UNITS ================= */}
+      {/* ================= SCENE 08: SELECTED RESIDENCES ================= */}
       <section className="section hairline-b">
         <div className="container">
           <div className="flex-between mb-4 reveal" style={{ alignItems: 'flex-end' }}>
             <div className="stack-xs">
-              <span className="eyebrow">{t('الفصل ٠٨ · الوحدات المتاحة', 'Chapter 08 · Available Residences')}</span>
+              <span className="eyebrow">{t('الفصل 08 · الوحدات المتاحة', 'Chapter 08 · Available Residences')}</span>
               <h2 style={{ fontSize: 'clamp(2rem, 3.8vw, 3.4rem)' }}>
-                {t('مساكن مختارة جاهزة للاستكشاف', 'Selected Residences for Inspection')}
+                {t('مساكن مختارة جاهزة للاستكشاف', 'Selected Residences')}
               </h2>
             </div>
             <Link to="/units" className="link-editorial">
@@ -568,7 +516,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* ================= SCENE 09: NIGHT SANCTUARY & PRIVATE TOUR CONVERSION ================= */}
+      {/* ================= SCENE 09: PRIVATE VIEWING CONVERSION ================= */}
       <section className="section" style={{ position: 'relative', overflow: 'hidden' }}>
         <div
           style={{
@@ -577,7 +525,7 @@ export const HomePage: React.FC = () => {
             backgroundImage: 'url(/images/ext-night-sanctuary.webp)',
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            opacity: 0.28,
+            opacity: 0.34,
             pointerEvents: 'none',
           }}
         />
@@ -585,29 +533,23 @@ export const HomePage: React.FC = () => {
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'linear-gradient(to top, rgba(14,14,13,0.96) 0%, rgba(14,14,13,0.72) 55%, rgba(14,14,13,0.92) 100%)',
+            background: 'linear-gradient(to top, rgba(14,14,13,0.96) 0%, rgba(14,14,13,0.68) 52%, rgba(14,14,13,0.92) 100%)',
             pointerEvents: 'none',
           }}
         />
 
         <div className="container split-grid" style={{ position: 'relative', zIndex: 2 }}>
           <div className="stack-md reveal">
-            <span className="eyebrow">{t('الفصل ٠٩ · زيارة خاصة', 'Chapter 09 · Private Viewing')}</span>
+            <span className="eyebrow">{t('الفصل 09 · زيارة خاصة', 'Chapter 09 · Private Viewing')}</span>
             <h2 style={{ fontSize: 'clamp(2.2rem, 4.2vw, 3.8rem)' }}>
               {t('احجز جولتك المعمارية الخاصة', 'Arrange a Private Architectural Viewing')}
             </h2>
-            <p className="muted" style={{ maxWidth: '48ch', margin: 0 }}>
+            <p className="muted" style={{ maxWidth: '46ch', margin: 0 }}>
               {t(
-                'سواء كنت تفضل جلسة استعراض افتراضية أو اختبار تدفق الحجز التجريبي، يُحفظ طلبك مباشرة في قاعدة البيانات وتظهر حالته داخل لوحة الإدارة.',
-                'Schedule a conceptual virtual briefing or test our live booking pipeline — submissions persist directly into SQLite and appear inside the CMS console.'
+                'نسّق موعداً شخصياً أو جلسة استعراض افتراضية مع فريق مَقَام للتعرّف على المخططات التفصيلية وتشكيلة الخامات.',
+                'Schedule an individual site visit or live virtual briefing with the MAQAM advisory team to review floor plans and materiality.'
               )}
             </p>
-            <div className="concept-notice" style={{ maxWidth: '48ch' }}>
-              {t(
-                'لا تُستخدم بيانات شخصية حقيقية أثناء التجربة — هذا نموذج عرض تقني.',
-                'Please use demo details when testing — this is a showcase environment.'
-              )}
-            </div>
           </div>
 
           <form
@@ -615,7 +557,7 @@ export const HomePage: React.FC = () => {
             className="reveal"
             style={{
               padding: 'clamp(1.5rem, 3vw, 2.25rem)',
-              background: 'rgba(22, 21, 19, 0.86)',
+              background: 'rgba(22, 21, 19, 0.88)',
               backdropFilter: 'blur(12px)',
               border: '1px solid var(--line-dark-strong)',
               borderRadius: '2px',
@@ -631,7 +573,7 @@ export const HomePage: React.FC = () => {
                   minLength={2}
                   value={qName}
                   onChange={(e) => setQName(e.target.value)}
-                  placeholder={t('مثال: كريم المنصور (تجريبي)', 'e.g., Karim Mansour (Demo)')}
+                  placeholder={t('الاسم الأول والأخير', 'First and last name')}
                 />
               </div>
               <div className="form-grid-2">
@@ -640,7 +582,8 @@ export const HomePage: React.FC = () => {
                   <input
                     id="qt-email"
                     type="email"
-                    className="input"
+                    dir="ltr"
+                    className="input input-ltr"
                     required
                     value={qEmail}
                     onChange={(e) => setQEmail(e.target.value)}
@@ -651,7 +594,8 @@ export const HomePage: React.FC = () => {
                   <label htmlFor="qt-phone">{t('الهاتف', 'Phone')}</label>
                   <input
                     id="qt-phone"
-                    className="input"
+                    dir="ltr"
+                    className="input input-ltr"
                     required
                     minLength={5}
                     value={qPhone}
@@ -665,7 +609,8 @@ export const HomePage: React.FC = () => {
                 <input
                   id="qt-date"
                   type="date"
-                  className="input tabular"
+                  dir="ltr"
+                  className="input input-ltr"
                   required
                   value={qDate}
                   onChange={(e) => setQDate(e.target.value)}
@@ -674,12 +619,12 @@ export const HomePage: React.FC = () => {
 
               {qStatus === 'success' && (
                 <div className="alert-success">
-                  {t('تم حفظ طلب الجولة بنجاح في قاعدة البيانات التجريبية.', 'Tour request saved to the demonstration database.')}
+                  {t('تم استلام طلب الزيارة بنجاح. سنتواصل معك لتأكيد الموعد.', 'Your viewing request has been received.')}
                 </div>
               )}
               {qStatus === 'error' && <div className="alert-error">{qError}</div>}
 
-              <button type="submit" className="btn btn-primary" disabled={qStatus === 'submitting'}>
+              <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={qStatus === 'submitting'}>
                 {qStatus === 'submitting'
                   ? t('جاري الإرسال...', 'Submitting...')
                   : t('تأكيد طلب الجولة', 'Request Private Viewing')}
@@ -688,6 +633,47 @@ export const HomePage: React.FC = () => {
           </form>
         </div>
       </section>
+
+      {/* Architectural Motion Reel Modal */}
+      {reelOpen && (
+        <div
+          className="reel-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('الفيلم المعماري', 'Architectural motion reel')}
+          onClick={() => setReelOpen(false)}
+        >
+          <div className="reel-modal-inner" onClick={(e) => e.stopPropagation()}>
+            <div className="flex-between" style={{ marginBottom: '0.85rem' }}>
+              <span className="eyebrow">
+                {t('عرض حركي فوتوغرافي للمشاهد المعمارية', 'Architectural Photographic Motion Reel')}
+              </span>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setReelOpen(false)}
+                aria-label={t('إغلاق الفيديو', 'Close video')}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <video
+              src="/videos/maqam-motion-reel.mp4"
+              poster="/images/hero-golden-hour.webp"
+              controls
+              autoPlay
+              playsInline
+              style={{ width: '100%', aspectRatio: '16/9', background: '#000', borderRadius: '2px', display: 'block' }}
+            />
+            <p className="muted" style={{ fontSize: '0.8rem', margin: '0.65rem 0 0' }}>
+              {t(
+                'ملاحظة دقيقة: مقطع حركي (Ken Burns) مُركّب من الصور المعمارية الأصلية للمشروع وليس تصوير درون حي.',
+                'Transparency note: Smooth photographic Ken Burns motion reel composed from project renders (not live-action drone footage).'
+              )}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
