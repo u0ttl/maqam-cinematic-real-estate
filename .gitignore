@@ -1,0 +1,6 @@
+node_modules/
+dist/
+database/*.sqlite-wal
+database/*.sqlite-shm
+.env
+*.log
