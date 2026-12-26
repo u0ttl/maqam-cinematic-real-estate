@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Layers, Moon, RotateCcw, Sun, Sunrise, Sunset } from 'lucide-react';
+import { Layers, Moon, Pause, Play, RotateCcw, Sun, Sunrise, Sunset } from 'lucide-react';
+import { gsap } from '../lib/motion';
 import { useApp } from '../context/AppContext';
 
 export type TimeOfDay = 'dawn' | 'noon' | 'sunset' | 'night';
@@ -155,12 +156,16 @@ export const Maqam3DScene: React.FC<{
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(initialTime);
   const [exploded, setExploded] = useState(false);
+  const [tourActive, setTourActive] = useState(false);
   const [selectedZone, setSelectedZone] = useState<ZoneMeta | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const timeRef = useRef<TimeOfDay>(timeOfDay);
   const explodedRef = useRef<boolean>(exploded);
+  const tourRef = useRef<boolean>(false);
+  const tourProgressRef = useRef<{ t: number }>({ t: 0 });
+  const tourTweenRef = useRef<gsap.core.Tween | null>(null);
   const camTargetGoal = useRef<{ pos: [number, number, number]; target: [number, number, number] } | null>(null);
 
   useEffect(() => {
@@ -171,13 +176,40 @@ export const Maqam3DScene: React.FC<{
     explodedRef.current = exploded;
   }, [exploded]);
 
+  const stopSplineTour = () => {
+    tourRef.current = false;
+    setTourActive(false);
+    tourTweenRef.current?.kill();
+    tourTweenRef.current = null;
+  };
+
+  const toggleSplineTour = () => {
+    if (tourRef.current) {
+      stopSplineTour();
+      return;
+    }
+    camTargetGoal.current = null;
+    tourRef.current = true;
+    setTourActive(true);
+    tourProgressRef.current.t = 0;
+    tourTweenRef.current = gsap.to(tourProgressRef.current, {
+      t: 1,
+      duration: 12,
+      ease: 'power1.inOut',
+      repeat: -1,
+      yoyo: true,
+    });
+  };
+
   const handleReset = () => {
+    stopSplineTour();
     setSelectedZone(null);
     setExploded(false);
     camTargetGoal.current = { pos: [31, 18, 36], target: [2.5, 5.2, -2.5] };
   };
 
   const focusZone = (z: ZoneMeta) => {
+    stopSplineTour();
     setSelectedZone(z);
     camTargetGoal.current = { pos: z.camPos, target: z.target };
     onSelectZone?.(z.slug);
@@ -216,8 +248,12 @@ export const Maqam3DScene: React.FC<{
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.08;
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
         renderer.domElement.className = 'viewer-3d-canvas';
+        renderer.domElement.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+          setWebglFailed(true);
+        });
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
@@ -237,11 +273,28 @@ export const Maqam3DScene: React.FC<{
         controls.maxDistance = 62;
         controls.update();
 
-        // Cancel auto fly-to when user grabs controls
+        // Cancel auto fly-to & spline tour immediately when user grabs controls
         const onStart = () => {
           camTargetGoal.current = null;
+          if (tourRef.current) stopSplineTour();
         };
         controls.addEventListener('start', onStart);
+
+        // Smooth CatmullRomCurve3 architectural fly-through path
+        const camSpline = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(31, 18, 36),
+          new THREE.Vector3(14, 11, 27),
+          new THREE.Vector3(-4, 9.5, 21),
+          new THREE.Vector3(14, 14, 16),
+          new THREE.Vector3(28, 19, 12),
+        ]);
+        const lookSpline = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(2.5, 5.2, -2.5),
+          new THREE.Vector3(-4, 2.8, 2.5),
+          new THREE.Vector3(-5, 3.2, 2.0),
+          new THREE.Vector3(5, 4.8, -1.5),
+          new THREE.Vector3(12, 8.2, -7.2),
+        ]);
 
         // Textures & PBR Materials
         const travTex = makeTravertineTexture(THREE);
@@ -275,11 +328,10 @@ export const Maqam3DScene: React.FC<{
         const glassMat = new THREE.MeshPhysicalMaterial({
           color: 0x9cb4c2,
           roughness: 0.08,
-          metalness: 0.15,
-          transmission: 0.35,
+          metalness: 0.32,
           transparent: true,
-          opacity: 0.82,
-          envMapIntensity: 1.4,
+          opacity: 0.58,
+          envMapIntensity: 1.25,
         });
         const interiorGlowMat = new THREE.MeshStandardMaterial({
           color: 0x2c241b,
@@ -353,8 +405,8 @@ export const Maqam3DScene: React.FC<{
         const sunLight = new THREE.DirectionalLight(0xffd2a0, 2.4);
         sunLight.position.set(-28, 16, 22);
         sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
-        sunLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
+        sunLight.shadow.mapSize.width = isMobile ? 512 : 1024;
+        sunLight.shadow.mapSize.height = isMobile ? 512 : 1024;
         sunLight.shadow.camera.near = 2;
         sunLight.shadow.camera.far = 90;
         const d = 28;
@@ -788,8 +840,12 @@ export const Maqam3DScene: React.FC<{
             layer.obj.position.y += (goalY - layer.obj.position.y) * Math.min(1, dt * 4.5);
           }
 
-          // Smooth camera fly-to when preset clicked
-          if (camTargetGoal.current) {
+          // GSAP CatmullRomCurve3 cinematic camera fly-through
+          if (tourRef.current) {
+            const pT = tourProgressRef.current.t;
+            camera.position.lerp(camSpline.getPointAt(pT), Math.min(1, dt * 6));
+            controls.target.lerp(lookSpline.getPointAt(pT), Math.min(1, dt * 6));
+          } else if (camTargetGoal.current) {
             camera.position.lerp(targetVec.set(...camTargetGoal.current.pos), Math.min(1, dt * 3.5));
             controls.target.lerp(new THREE.Vector3(...camTargetGoal.current.target), Math.min(1, dt * 3.5));
             if (camera.position.distanceTo(targetVec.set(...camTargetGoal.current.pos)) < 0.25) {
@@ -804,6 +860,7 @@ export const Maqam3DScene: React.FC<{
 
         cleanupFn = () => {
           cancelAnimationFrame(rafId);
+          tourTweenRef.current?.kill();
           ro.disconnect();
           io.disconnect();
           document.removeEventListener('visibilitychange', onVis);
@@ -947,6 +1004,15 @@ export const Maqam3DScene: React.FC<{
 
         {!webglFailed && (
           <div className="viewer-pill-group">
+            <button
+              type="button"
+              className={`viewer-btn ${tourActive ? 'active' : ''}`}
+              onClick={toggleSplineTour}
+              id="btn-camera-tour"
+            >
+              {tourActive ? <Pause size={14} /> : <Play size={14} />}
+              <span>{tourActive ? t('إيقاف الكاميرا', 'Pause Tour') : t('جولة الكاميرا', 'Camera Tour')}</span>
+            </button>
             <button
               type="button"
               className={`viewer-btn ${exploded ? 'active' : ''}`}

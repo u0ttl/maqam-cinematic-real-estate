@@ -1,0 +1,57 @@
+{
+  "tag": "v4_after",
+  "note": "Headless Chromium + SwiftShader software GL; lab comparison only",
+  "profiles": [
+    {
+      "label": "desktop_home",
+      "viewport": "1440x900",
+      "wallLoadMs": 891.2,
+      "fps": 59.6,
+      "avgFrameMs": 16.78,
+      "p95FrameMs": 16.8,
+      "maxFrameMs": 33.4,
+      "framesSampled": 144,
+      "longTasks": 0,
+      "jsHeapMB": 5.3,
+      "domInteractiveMs": 57,
+      "totalTransferKB": 2146,
+      "resourceCount": 24,
+      "heapBeforeCycleMB": 5.3,
+      "heapAfterCycleMB": 12.2
+    },
+    {
+      "label": "mobile_home",
+      "viewport": "390x844",
+      "wallLoadMs": 787.8,
+      "fps": 60,
+      "avgFrameMs": 16.67,
+      "p95FrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "framesSampled": 144,
+      "longTasks": 0,
+      "jsHeapMB": 4.9,
+      "domInteractiveMs": 41,
+      "totalTransferKB": 2200,
+      "resourceCount": 25,
+      "heapBeforeCycleMB": 4.9,
+      "heapAfterCycleMB": 12.8
+    },
+    {
+      "label": "desktop_masterplan_3d",
+      "viewport": "1440x900",
+      "wallLoadMs": 678.5,
+      "fps": 6.6,
+      "avgFrameMs": 152.08,
+      "p95FrameMs": 450,
+      "maxFrameMs": 450,
+      "framesSampled": 16,
+      "longTasks": 0,
+      "jsHeapMB": 12.2,
+      "domInteractiveMs": 37,
+      "totalTransferKB": 2134,
+      "resourceCount": 21,
+      "heapBeforeCycleMB": 12.2,
+      "heapAfterCycleMB": 17.4
+    }
+  ]
+}

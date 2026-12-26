@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MoveHorizontal } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { gsap, prefersReducedMotion, MAQAM_EASE } from '../lib/motion';
 
 interface TourHotspot {
   x: number;
@@ -206,6 +207,7 @@ export const VirtualTourPage: React.FC = () => {
   });
 
   const room = ROOMS.find((r) => r.id === roomId) || ROOMS[0];
+  const roomImgRef = useRef<HTMLImageElement | null>(null);
   const Arrow = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   useEffect(() => {
@@ -215,6 +217,13 @@ export const VirtualTourPage: React.FC = () => {
   useEffect(() => {
     setActiveSpot(null);
     setPanPct(50);
+    if (roomImgRef.current && !prefersReducedMotion()) {
+      gsap.fromTo(
+        roomImgRef.current,
+        { opacity: 0.35, scale: 1.03 },
+        { opacity: 1, scale: 1, duration: 0.65, ease: MAQAM_EASE }
+      );
+    }
   }, [roomId]);
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -277,6 +286,7 @@ export const VirtualTourPage: React.FC = () => {
             aria-label={lang === 'ar' ? room.nameAr : room.nameEn}
           >
             <img
+              ref={roomImgRef}
               src={room.img}
               alt={lang === 'ar' ? room.nameAr : room.nameEn}
               style={{ left: `${-panPct * 0.28}%` }}

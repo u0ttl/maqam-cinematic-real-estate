@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowUpLeft, ArrowUpRight, Heart, Menu, Scale, X } from 'lucide-react';
+import { gsap, ScrollTrigger, prefersReducedMotion, MAQAM_CINEMATIC } from '../lib/motion';
 import { useApp } from '../context/AppContext';
 
 export const BrandMark: React.FC = () => (
@@ -14,16 +15,27 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const { lang, toggleLang, t, favorites, compareList, toast } = useApp();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const progressRef = useRef<HTMLDivElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
   const location = useLocation();
   const isHome = location.pathname === '/';
   const ArrowIcon = lang === 'ar' ? ArrowUpLeft : ArrowUpRight;
 
+  // Single ScrollTrigger driving the header state & top progress scaleX via quickSetter (zero React re-renders)
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    const bar = progressRef.current;
+    const setScale = bar ? gsap.quickSetter(bar, 'scaleX') : null;
+    const st = ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate: (self) => {
+        if (setScale) setScale(self.progress);
+        const nowScrolled = self.scroll() > 36;
+        setScrolled((prev) => (prev === nowScrolled ? prev : nowScrolled));
+      },
+    });
+    return () => st.kill();
+  }, [location.pathname]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -32,6 +44,24 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
+    if (menuOpen && drawerRef.current && !prefersReducedMotion()) {
+      const ctx = gsap.context(() => {
+        gsap.fromTo(
+          drawerRef.current,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.28, ease: 'power2.out' }
+        );
+        gsap.fromTo(
+          '.mobile-drawer-link',
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.45, stagger: 0.035, ease: MAQAM_CINEMATIC, delay: 0.06 }
+        );
+      }, drawerRef);
+      return () => {
+        ctx.revert();
+        document.body.style.overflow = '';
+      };
+    }
     return () => {
       document.body.style.overflow = '';
     };
@@ -54,6 +84,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       </a>
 
       <header className={`site-header ${scrolled ? 'scrolled' : ''} ${!isHome ? 'solid' : ''}`}>
+        <div ref={progressRef} className="scroll-progress-bar" aria-hidden="true" />
         <div className="header-inner">
           <Link to="/" className="brand-mark" aria-label="MAQAM Home">
             <BrandMark />
@@ -114,7 +145,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       </header>
 
       {menuOpen && (
-        <div className="mobile-drawer" role="dialog" aria-modal="true" aria-label={t('القائمة', 'Navigation menu')}>
+        <div ref={drawerRef} className="mobile-drawer" role="dialog" aria-modal="true" aria-label={t('القائمة', 'Navigation menu')}>
           <div className="flex-between">
             <Link to="/" className="brand-mark" onClick={() => setMenuOpen(false)}>
               <BrandMark />

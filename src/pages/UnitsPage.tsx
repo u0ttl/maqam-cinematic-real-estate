@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RotateCcw, Search } from 'lucide-react';
 import { api } from '../api';
 import type { Project, Unit } from '../types';
 import { useApp } from '../context/AppContext';
 import { UnitCard } from '../components/UnitCard';
+import { Flip, prefersReducedMotion } from '../lib/motion';
 
 export const UnitsPage: React.FC = () => {
   const { lang, t } = useApp();
@@ -13,6 +14,8 @@ export const UnitsPage: React.FC = () => {
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const flipStateRef = useRef<Flip.FlipState | null>(null);
 
   const [q, setQ] = useState(searchParams.get('q') || '');
   const [project, setProject] = useState(searchParams.get('project') || 'all');
@@ -27,6 +30,9 @@ export const UnitsPage: React.FC = () => {
   }, [lang]);
 
   useEffect(() => {
+    if (gridRef.current && !prefersReducedMotion()) {
+      flipStateRef.current = Flip.getState(gridRef.current.querySelectorAll('.unit-flip-item'));
+    }
     setLoading(true);
     setError('');
     const params: Record<string, string | number | undefined> = {
@@ -43,6 +49,20 @@ export const UnitsPage: React.FC = () => {
       .catch((e) => setError(e instanceof Error ? e.message : 'Error'))
       .finally(() => setLoading(false));
   }, [q, project, type, status, bedrooms, sort]);
+
+  useLayoutEffect(() => {
+    const state = flipStateRef.current;
+    if (!state || !gridRef.current || prefersReducedMotion()) return;
+    flipStateRef.current = null;
+    Flip.from(state, {
+      duration: 0.48,
+      ease: 'power2.out',
+      stagger: 0.025,
+      scale: true,
+      prune: true,
+      onEnter: (els) => els.forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280 })),
+    });
+  }, [units]);
 
   const resetFilters = () => {
     setQ('');
@@ -180,9 +200,11 @@ export const UnitsPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="units-grid">
+            <div className="units-grid" ref={gridRef}>
               {units.map((u) => (
-                <UnitCard key={u.id} unit={u} />
+                <div key={u.code} className="unit-flip-item" data-flip-id={u.code}>
+                  <UnitCard unit={u} />
+                </div>
               ))}
             </div>
           )}

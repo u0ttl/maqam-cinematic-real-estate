@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { gsap, ScrollTrigger, refreshScrollTriggers } from './lib/motion';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -18,30 +19,54 @@ import { LegalPage } from './pages/LegalPage';
 import { AdminPage } from './pages/AdminPage';
 
 export default function App() {
-  // Subtle Lenis smooth scroll on desktop pointer devices (respects prefers-reduced-motion)
-  useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
-    if (reduced || isTouch) return;
+  const location = useLocation();
 
-    let rafId = 0;
-    let destroyFn: (() => void) | null = null;
-    import('lenis').then(({ default: Lenis }) => {
-      const lenis = new Lenis({ duration: 1.05, smoothWheel: true });
-      const raf = (time: number) => {
-        lenis.raf(time);
-        rafId = requestAnimationFrame(raf);
-      };
-      rafId = requestAnimationFrame(raf);
-      destroyFn = () => {
-        cancelAnimationFrame(rafId);
-        lenis.destroy();
+  // Unified GSAP ticker + Lenis smooth scroll on fine-pointer desktop ONLY.
+  // Eliminates duplicate requestAnimationFrame loops and keeps ScrollTrigger frame-locked.
+  // Mobile touch & prefers-reduced-motion use pure native scrolling.
+  useEffect(() => {
+    const mm = gsap.matchMedia();
+
+    mm.add('(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
+      let active = true;
+      let lenisInstance: { destroy: () => void } | null = null;
+      let tickFn: ((time: number) => void) | null = null;
+
+      import('lenis').then(({ default: Lenis }) => {
+        if (!active) return;
+        const lenis = new Lenis({
+          duration: 1.0,
+          easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+        });
+        lenisInstance = lenis;
+        lenis.on('scroll', ScrollTrigger.update);
+        tickFn = (time: number) => {
+          lenis.raf(time * 1000);
+        };
+        gsap.ticker.add(tickFn);
+        gsap.ticker.lagSmoothing(0);
+      });
+
+      return () => {
+        active = false;
+        if (tickFn) gsap.ticker.remove(tickFn);
+        gsap.ticker.lagSmoothing(500, 33);
+        lenisInstance?.destroy();
+        lenisInstance = null;
       };
     });
+
     return () => {
-      destroyFn?.();
+      mm.revert();
     };
   }, []);
+
+  // Re-sync ScrollTrigger cleanly on route changes
+  useEffect(() => {
+    const id = window.setTimeout(() => refreshScrollTriggers(), 120);
+    return () => window.clearTimeout(id);
+  }, [location.pathname]);
 
   return (
     <Layout>

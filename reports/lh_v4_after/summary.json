@@ -1,0 +1,93 @@
+{
+  "tag": "v4_after",
+  "modes": {
+    "desktop": {
+      "runs": [
+        {
+          "perf": 100,
+          "a11y": 97,
+          "bp": 100,
+          "seo": 66,
+          "fcp_ms": 253,
+          "lcp_ms": 253,
+          "cls": 0.0151,
+          "tbt_ms": 0
+        },
+        {
+          "perf": 99,
+          "a11y": 97,
+          "bp": 100,
+          "seo": 66,
+          "fcp_ms": 251,
+          "lcp_ms": 251,
+          "cls": 0.0151,
+          "tbt_ms": 0
+        },
+        {
+          "perf": 100,
+          "a11y": 97,
+          "bp": 100,
+          "seo": 66,
+          "fcp_ms": 254,
+          "lcp_ms": 254,
+          "cls": 0.0151,
+          "tbt_ms": 0
+        }
+      ],
+      "median": {
+        "perf": 100,
+        "a11y": 97,
+        "bp": 100,
+        "seo": 66,
+        "fcp_ms": 253,
+        "lcp_ms": 253,
+        "cls": 0.0151,
+        "tbt_ms": 0
+      }
+    },
+    "mobile": {
+      "runs": [
+        {
+          "perf": 87,
+          "a11y": 97,
+          "bp": 100,
+          "seo": 66,
+          "fcp_ms": 908,
+          "lcp_ms": 2033,
+          "cls": 0.1944,
+          "tbt_ms": 52
+        },
+        {
+          "perf": 88,
+          "a11y": 97,
+          "bp": 100,
+          "seo": 66,
+          "fcp_ms": 914,
+          "lcp_ms": 1964,
+          "cls": 0.1944,
+          "tbt_ms": 52
+        },
+        {
+          "perf": 87,
+          "a11y": 97,
+          "bp": 100,
+          "seo": 66,
+          "fcp_ms": 909,
+          "lcp_ms": 2034,
+          "cls": 0.1944,
+          "tbt_ms": 54
+        }
+      ],
+      "median": {
+        "perf": 87,
+        "a11y": 97,
+        "bp": 100,
+        "seo": 66,
+        "fcp_ms": 909,
+        "lcp_ms": 2033,
+        "cls": 0.1944,
+        "tbt_ms": 52
+      }
+    }
+  }
+}
