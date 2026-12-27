@@ -1,0 +1,2 @@
+62dac50e6bf6a1fff286853b2c640f445152fbe65c1d6d18e92f282234c32eeb  releases/MAQAM-v4.2.0-release.apk
+97049042b1949951bc2dbfef05a5e55696feae07c291c1c69983a99e8d2057c0  releases/MAQAM-v4.2.0-release.aab
