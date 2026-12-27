@@ -1,19 +1,36 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Cloud, LogOut, Trash2 } from 'lucide-react';
 import { api } from '../api';
+import { POPUP_FALLBACK_CODES, getStandaloneSignInUrl } from '../lib/firebase';
 import type { Unit } from '../types';
 import { useApp } from '../context/AppContext';
 import { UnitCard, statusLabel, unitTypeLabel } from '../components/UnitCard';
 
 export const FavoritesPage: React.FC = () => {
-  const { lang, t, favorites, compareList, clearCompare, formatPrice } = useApp();
+  const { lang, t, favorites, compareList, clearCompare, formatPrice, user, signInGoogle, signOutGoogle, showToast } = useApp();
   const [allUnits, setAllUnits] = useState<Unit[]>([]);
+  const [syncFallback, setSyncFallback] = useState(false);
 
   useEffect(() => {
     document.title = t('المفضلة والمقارنة | مَقَام', 'Favorites & Compare | MAQAM');
     api.getUnits().then(setAllUnits).catch(() => {});
   }, [lang]);
+
+  const handleSyncSignIn = async () => {
+    setSyncFallback(false);
+    try {
+      const u = await signInGoogle();
+      if (u) showToast(t('تمت مزامنة المفضلة مع حسابك في Google', 'Shortlist synced with your Google account'));
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (POPUP_FALLBACK_CODES.has(code)) {
+        setSyncFallback(true);
+      } else {
+        showToast(t('تعذّر تسجيل الدخول حالياً', 'Sign-in unavailable right now'));
+      }
+    }
+  };
 
   const savedUnits = allUnits.filter((u) => favorites.includes(u.code));
   const comparedUnits = allUnits.filter((u) => compareList.includes(u.code));
@@ -25,6 +42,35 @@ export const FavoritesPage: React.FC = () => {
         <div className="container page-hero-inner stack-xs">
           <span className="eyebrow">{t('اختياراتك المحفوظة', 'Shortlist')}</span>
           <h1 className="page-title">{t('المفضلة ومقارنة الوحدات', 'Saved Favorites & Comparison')}</h1>
+          <div className="flex-row" style={{ gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+            {user ? (
+              <>
+                <span className="muted" style={{ fontSize: '0.84rem' }}>
+                  <Cloud size={14} style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
+                  {t('متزامن سحابياً عبر Firestore:', 'Synced to Firestore:')} <span dir="ltr">{user.email}</span>
+                </span>
+                <button type="button" className="btn btn-outline btn-sm" onClick={signOutGoogle}>
+                  <LogOut size={14} />
+                  <span>{t('تسجيل الخروج', 'Sign Out')}</span>
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-outline btn-sm" onClick={handleSyncSignIn}>
+                <Cloud size={14} />
+                <span>{t('مزامنة المفضلة عبر Google', 'Sync Shortlist with Google')}</span>
+              </button>
+            )}
+            {syncFallback && (
+              <a
+                href={getStandaloneSignInUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline btn-sm"
+              >
+                {t('افتح في المتصفح لتسجيل الدخول', 'Open in Browser to Sign In')}
+              </a>
+            )}
+          </div>
         </div>
       </section>
 

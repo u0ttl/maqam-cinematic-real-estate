@@ -1,18 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { ExternalLink, LogOut, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { api } from '../api';
+import { POPUP_FALLBACK_CODES, getStandaloneSignInUrl } from '../lib/firebase';
 import type { InquiryRecord, Project, TourRequestRecord, Unit } from '../types';
 import { useApp } from '../context/AppContext';
 
 type Tab = 'overview' | 'units' | 'inquiries' | 'tours' | 'content';
 
 export const AdminPage: React.FC = () => {
-  const { lang, t, content, refreshContent, formatPrice, showToast } = useApp();
-  const [user, setUser] = useState<{ username: string; role: string } | null>(null);
+  const { lang, t, content, refreshContent, formatPrice, showToast, user, authReady, signInGoogle, signOutGoogle } = useApp();
+  const [adminUser, setAdminUser] = useState<{ uid: string; email: string; name: string; role: string } | null>(null);
   const [checking, setChecking] = useState(true);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
   const [authErr, setAuthErr] = useState('');
+  const [showOpenInBrowser, setShowOpenInBrowser] = useState(false);
 
   const [tab, setTab] = useState<Tab>('overview');
   const [overview, setOverview] = useState<{
@@ -40,6 +41,9 @@ export const AdminPage: React.FC = () => {
   const [heroAr, setHeroAr] = useState('');
   const [heroEn, setHeroEn] = useState('');
 
+  const isEmbedded = typeof window !== 'undefined' && window.self !== window.top;
+  const standaloneUrl = typeof window !== 'undefined' ? getStandaloneSignInUrl() : '/';
+
   const loadAll = async () => {
     const [ov, pr, un, inq, tr] = await Promise.all([
       api.adminOverview(),
@@ -58,38 +62,70 @@ export const AdminPage: React.FC = () => {
 
   useEffect(() => {
     document.title = t('لوحة الإدارة | مَقَام', 'Admin CMS | MAQAM');
+  }, [lang]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user) {
+      setAdminUser(null);
+      setChecking(false);
+      return;
+    }
+    setChecking(true);
+    setAuthErr('');
     api
       .me()
       .then((res) => {
-        setUser(res.user);
+        setAdminUser(res.user);
         return loadAll();
       })
-      .catch(() => setUser(null))
+      .catch((err) => {
+        setAdminUser(null);
+        setAuthErr(
+          err instanceof Error
+            ? err.message
+            : t('هذا الحساب غير مصرح له بالوصول إلى لوحة الإدارة.', 'This account is not authorized to access the admin console.')
+        );
+      })
       .finally(() => setChecking(false));
-  }, [lang]);
+  }, [authReady, user?.uid]);
 
   useEffect(() => {
     setHeroAr(content.hero_title?.ar || '');
     setHeroEn(content.hero_title?.en || '');
   }, [content]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleSignIn = async () => {
     setAuthErr('');
+    setShowOpenInBrowser(false);
+    setSigningIn(true);
     try {
-      const res = await api.login(username, password);
-      setUser(res.user);
-      await loadAll();
-      showToast(t('تم تسجيل الدخول إلى لوحة الإدارة', 'Signed into Admin CMS'));
-    } catch (err) {
-      setAuthErr(err instanceof Error ? err.message : t('بيانات الدخول غير صحيحة', 'Invalid credentials'));
+      const signedIn = await signInGoogle();
+      if (signedIn) {
+        showToast(t('تم التحقق عبر Google', 'Verified with Google'));
+      }
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (POPUP_FALLBACK_CODES.has(code)) {
+        setShowOpenInBrowser(true);
+        setAuthErr(
+          t(
+            'تعذّر إتمام نافذة تسجيل الدخول داخل هذا العرض. افتح الموقع في المتصفح للمتابعة.',
+            'Sign-in popup could not complete inside this preview. Open in a browser tab to sign in.'
+          )
+        );
+      } else {
+        setAuthErr(err instanceof Error ? err.message : t('تعذّر تسجيل الدخول', 'Sign-in failed'));
+      }
+    } finally {
+      setSigningIn(false);
     }
   };
 
   const handleLogout = async () => {
-    await api.logout();
-    setUser(null);
-    setPassword('');
+    await signOutGoogle();
+    setAdminUser(null);
+    setAuthErr('');
   };
 
   const handleUnitStatus = async (id: number, status: Unit['status']) => {
@@ -118,7 +154,7 @@ export const AdminPage: React.FC = () => {
       setNewCode('');
       setNewTitleAr('');
       setNewTitleEn('');
-      showToast(t('أُضيفت الوحدة إلى قاعدة البيانات', 'Unit added to SQLite'));
+      showToast(t('أُضيفت الوحدة إلى Firestore', 'Unit added to Firestore'));
       await loadAll();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Error');
@@ -158,14 +194,13 @@ export const AdminPage: React.FC = () => {
     );
   }
 
-  if (!user) {
+  if (!adminUser) {
     return (
       <section className="section" style={{ paddingTop: '9rem', minHeight: '78vh' }}>
-        <div className="container" style={{ maxWidth: '460px' }}>
-          <form
-            onSubmit={handleLogin}
+        <div className="container" style={{ maxWidth: '480px' }}>
+          <div
             style={{
-              padding: '2.25rem',
+              padding: '2.5rem',
               background: 'var(--bg-basalt)',
               border: '1px solid var(--line-dark-strong)',
               borderRadius: '2px',
@@ -174,32 +209,60 @@ export const AdminPage: React.FC = () => {
           >
             <div className="stack-xs">
               <span className="eyebrow">
-                <ShieldCheck size={14} style={{ display: 'inline' }} /> {t('منطقة محمية', 'Protected Console')}
+                <ShieldCheck size={14} style={{ display: 'inline' }} /> {t('منطقة محمية بـ Firebase Auth', 'Protected by Firebase Auth')}
               </span>
               <h1 style={{ fontSize: '2rem' }}>{t('دخول لوحة إدارة مَقَام', 'MAQAM Admin Sign In')}</h1>
-              <p className="muted" style={{ fontSize: '0.84rem', margin: 0 }}>
+              <p className="muted" style={{ fontSize: '0.88rem', margin: 0, lineHeight: 1.7 }}>
                 {t(
-                  'مصادقة HttpOnly موقّعة مع تجزئة scrypt لكلمات المرور. راجع README.md لبيانات التشغيل التجريبية المحلية.',
-                  'Signed HttpOnly cookie authentication with scrypt password hashing. See README.md for local seed credentials.'
+                  'سجّل الدخول بحساب Google المصرّح لإدارة المشاريع والوحدات وطلبات العملاء المحفوظة في Firestore Enterprise.',
+                  'Sign in with the authorized Google account to manage collections, residences, and leads stored in Firestore Enterprise.'
                 )}
               </p>
             </div>
 
-            <div className="field">
-              <label htmlFor="adm-user">{t('اسم المستخدم', 'Username')}</label>
-              <input id="adm-user" className="input" required value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
-            </div>
-            <div className="field">
-              <label htmlFor="adm-pass">{t('كلمة المرور', 'Password')}</label>
-              <input id="adm-pass" type="password" className="input" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-            </div>
+            {user && !adminUser && authErr && (
+              <div className="stack-xs">
+                <div className="alert-error">{authErr}</div>
+                <p className="muted" style={{ fontSize: '0.8rem', margin: 0 }}>
+                  {t('الحساب الحالي:', 'Signed in as:')} <span dir="ltr">{user.email}</span>
+                </p>
+              </div>
+            )}
 
-            {authErr && <div className="alert-error">{authErr}</div>}
+            {!user && authErr && <div className="alert-error">{authErr}</div>}
 
-            <button type="submit" className="btn btn-primary" id="btn-admin-login">
-              {t('تسجيل الدخول', 'Sign In')}
-            </button>
-          </form>
+            <div className="stack-xs">
+              <button
+                type="button"
+                className="btn btn-primary"
+                id="btn-admin-google-login"
+                onClick={handleGoogleSignIn}
+                disabled={signingIn}
+              >
+                {signingIn ? t('جاري تسجيل الدخول...', 'Signing in...') : t('تسجيل الدخول عبر Google', 'Sign In with Google')}
+              </button>
+
+              {user && (
+                <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
+                  <LogOut size={14} />
+                  <span>{t('تسجيل الخروج وتبديل الحساب', 'Sign Out & Switch Account')}</span>
+                </button>
+              )}
+
+              {(isEmbedded || showOpenInBrowser) && (
+                <a
+                  href={standaloneUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline btn-sm"
+                  style={{ justifyContent: 'center' }}
+                >
+                  <ExternalLink size={14} />
+                  <span>{t('افتح في المتصفح لتسجيل الدخول', 'Open in Browser to Sign In')}</span>
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       </section>
     );
@@ -210,13 +273,13 @@ export const AdminPage: React.FC = () => {
       <section className="page-hero">
         <div className="container page-hero-inner flex-between">
           <div className="stack-xs">
-            <span className="eyebrow">{t('نظام إدارة المحتوى العقاري', 'CMS Console')}</span>
+            <span className="eyebrow">{t('نظام إدارة المحتوى · Firestore Enterprise', 'CMS Console · Firestore Enterprise')}</span>
             <h1 className="page-title" style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.8rem)' }}>
               {t('لوحة إدارة مَقَام', 'MAQAM Management Console')}
             </h1>
           </div>
           <div className="flex-row">
-            <span className="muted" style={{ fontSize: '0.86rem' }}>{user.username}</span>
+            <span className="muted" style={{ fontSize: '0.86rem' }} dir="ltr">{adminUser.email}</span>
             <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
               <LogOut size={14} />
               <span>{t('تسجيل الخروج', 'Sign Out')}</span>
@@ -381,26 +444,34 @@ export const AdminPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {inquiries.map((q) => (
-                    <tr key={q.id}>
-                      <td>{q.full_name}</td>
-                      <td className="tabular">{q.email}</td>
-                      <td className="tabular">{q.unit_code || '—'}</td>
-                      <td style={{ maxWidth: '300px' }}>{q.message}</td>
-                      <td>
-                        <select
-                          className="select"
-                          style={{ minHeight: '34px', padding: '0.25rem 0.5rem', width: 'auto' }}
-                          value={q.status}
-                          onChange={(e) => handleInquiryStatus(q.id, e.target.value as InquiryRecord['status'])}
-                        >
-                          <option value="new">{t('جديد', 'New')}</option>
-                          <option value="contacted">{t('تم التواصل', 'Contacted')}</option>
-                          <option value="archived">{t('مؤرشف', 'Archived')}</option>
-                        </select>
+                  {inquiries.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="muted" style={{ textAlign: 'center', padding: '2rem' }}>
+                        {t('لا توجد استفسارات مسجلة بعد.', 'No inquiries submitted yet.')}
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    inquiries.map((q) => (
+                      <tr key={q.id}>
+                        <td>{q.full_name}</td>
+                        <td className="tabular" dir="ltr">{q.email}</td>
+                        <td className="tabular">{q.unit_code || '—'}</td>
+                        <td style={{ maxWidth: '300px' }}>{q.message}</td>
+                        <td>
+                          <select
+                            className="select"
+                            style={{ minHeight: '34px', padding: '0.25rem 0.5rem', width: 'auto' }}
+                            value={q.status}
+                            onChange={(e) => handleInquiryStatus(q.id, e.target.value as InquiryRecord['status'])}
+                          >
+                            <option value="new">{t('جديد', 'New')}</option>
+                            <option value="contacted">{t('تم التواصل', 'Contacted')}</option>
+                            <option value="archived">{t('مؤرشف', 'Archived')}</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -419,30 +490,38 @@ export const AdminPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {tours.map((tr) => (
-                    <tr key={tr.id}>
-                      <td>
-                        <div>{tr.full_name}</div>
-                        <div className="muted tabular" style={{ fontSize: '0.78rem' }}>{tr.email}</div>
-                      </td>
-                      <td>{tr.tour_type}</td>
-                      <td className="tabular">{tr.preferred_date} · {tr.preferred_time}</td>
-                      <td className="tabular">{tr.unit_code || tr.project_slug || '—'}</td>
-                      <td>
-                        <select
-                          className="select"
-                          style={{ minHeight: '34px', padding: '0.25rem 0.5rem', width: 'auto' }}
-                          value={tr.status}
-                          onChange={(e) => handleTourStatus(tr.id, e.target.value as TourRequestRecord['status'])}
-                        >
-                          <option value="pending">{t('قيد الانتظار', 'Pending')}</option>
-                          <option value="confirmed">{t('مؤكدة', 'Confirmed')}</option>
-                          <option value="completed">{t('مكتملة', 'Completed')}</option>
-                          <option value="cancelled">{t('ملغاة', 'Cancelled')}</option>
-                        </select>
+                  {tours.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="muted" style={{ textAlign: 'center', padding: '2rem' }}>
+                        {t('لا توجد طلبات جولات مسجلة بعد.', 'No tour requests submitted yet.')}
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    tours.map((tr) => (
+                      <tr key={tr.id}>
+                        <td>
+                          <div>{tr.full_name}</div>
+                          <div className="muted tabular" dir="ltr" style={{ fontSize: '0.78rem' }}>{tr.email}</div>
+                        </td>
+                        <td>{tr.tour_type}</td>
+                        <td className="tabular" dir="ltr">{tr.preferred_date} · {tr.preferred_time}</td>
+                        <td className="tabular">{tr.unit_code || tr.project_slug || '—'}</td>
+                        <td>
+                          <select
+                            className="select"
+                            style={{ minHeight: '34px', padding: '0.25rem 0.5rem', width: 'auto' }}
+                            value={tr.status}
+                            onChange={(e) => handleTourStatus(tr.id, e.target.value as TourRequestRecord['status'])}
+                          >
+                            <option value="pending">{t('قيد الانتظار', 'Pending')}</option>
+                            <option value="confirmed">{t('مؤكدة', 'Confirmed')}</option>
+                            <option value="completed">{t('مكتملة', 'Completed')}</option>
+                            <option value="cancelled">{t('ملغاة', 'Cancelled')}</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

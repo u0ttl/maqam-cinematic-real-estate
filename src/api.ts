@@ -1,3 +1,4 @@
+import { auth } from './lib/firebase';
 import type {
   Amenity,
   InquiryRecord,
@@ -8,11 +9,22 @@ import type {
   Unit,
 } from './types';
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
+async function getAuthHeaders(needsAuth: boolean): Promise<Record<string, string>> {
+  if (!needsAuth) return {};
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Authentication required');
+  }
+  const token = await user.getIdToken();
+  return { Authorization: `Bearer ${token}` };
+}
+
+async function request<T>(url: string, options?: RequestInit, needsAuth = false): Promise<T> {
+  const authHeaders = await getAuthHeaders(needsAuth);
   const res = await fetch(url, {
-    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      ...authHeaders,
       ...(options?.headers || {}),
     },
     ...options,
@@ -66,13 +78,7 @@ export const api = {
     unit_code?: string;
     notes?: string;
   }) => request<{ id: number; status: string }>('/api/tours', { method: 'POST', body: JSON.stringify(payload) }),
-  login: (username: string, password: string) =>
-    request<{ user: { id: number; username: string; role: string } }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    }),
-  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
-  me: () => request<{ user: { id: number; username: string; role: string } }>('/api/auth/me'),
+  me: () => request<{ user: { uid: string; email: string; name: string; role: string } }>('/api/auth/me', undefined, true),
   adminOverview: () =>
     request<{
       projectsCount: number;
@@ -80,9 +86,11 @@ export const api = {
       availableCount: number;
       inquiriesCount: number;
       toursCount: number;
-    }>('/api/admin/overview'),
-  adminUpdateUnit: (id: number, patch: Partial<Pick<Unit, 'status' | 'price' | 'area_sqm' | 'bedrooms' | 'title_ar' | 'title_en'>>) =>
-    request<Unit>(`/api/admin/units/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+    }>('/api/admin/overview', undefined, true),
+  adminUpdateUnit: (
+    id: number,
+    patch: Partial<Pick<Unit, 'status' | 'price' | 'area_sqm' | 'bedrooms' | 'title_ar' | 'title_en'>>
+  ) => request<Unit>(`/api/admin/units/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }, true),
   adminCreateUnit: (payload: {
     code: string;
     project_id: number;
@@ -96,17 +104,18 @@ export const api = {
     bedrooms: number;
     bathrooms: number;
     floor: number;
-  }) => request<Unit>('/api/admin/units', { method: 'POST', body: JSON.stringify(payload) }),
-  adminDeleteUnit: (id: number) => request<{ ok: boolean }>(`/api/admin/units/${id}`, { method: 'DELETE' }),
-  adminInquiries: () => request<InquiryRecord[]>('/api/admin/inquiries'),
+  }) => request<Unit>('/api/admin/units', { method: 'POST', body: JSON.stringify(payload) }, true),
+  adminDeleteUnit: (id: number) => request<{ ok: boolean }>(`/api/admin/units/${id}`, { method: 'DELETE' }, true),
+  adminInquiries: () => request<InquiryRecord[]>('/api/admin/inquiries', undefined, true),
   adminUpdateInquiry: (id: number, status: 'new' | 'contacted' | 'archived') =>
-    request<{ ok: boolean }>(`/api/admin/inquiries/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
-  adminTours: () => request<TourRequestRecord[]>('/api/admin/tours'),
+    request<{ ok: boolean }>(`/api/admin/inquiries/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }, true),
+  adminTours: () => request<TourRequestRecord[]>('/api/admin/tours', undefined, true),
   adminUpdateTour: (id: number, status: 'pending' | 'confirmed' | 'completed' | 'cancelled') =>
-    request<{ ok: boolean }>(`/api/admin/tours/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+    request<{ ok: boolean }>(`/api/admin/tours/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }, true),
   adminUpdateContent: (key: string, value_ar: string, value_en: string) =>
-    request<{ ok: boolean }>(`/api/admin/content/${encodeURIComponent(key)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value_ar, value_en }),
-    }),
+    request<{ ok: boolean }>(
+      `/api/admin/content/${encodeURIComponent(key)}`,
+      { method: 'PATCH', body: JSON.stringify({ value_ar, value_en }) },
+      true
+    ),
 };

@@ -5,3 +5,4 @@ database/*.sqlite-wal
 database/*.sqlite-shm
 .env
 *.log
+.cloudrun-dist/

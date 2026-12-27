@@ -1,0 +1,275 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   - /projects/{projectSlug}: Conceptual architectural collection (id, slug, name_ar, name_en, starting_price, hero_image, sort_order, optional localized metadata & media lists)
+//   - /units/{unitCode}: Conceptual residence unit (id, code, project_id, title_ar, title_en, type, status, price, area_sqm, terrace_sqm, bedrooms, bathrooms, floor, hero_image, optional localized metadata & media lists)
+//   - /amenities/{amenitySlug}: Estate amenity (id, slug, title_ar, title_en, image, sort_order, optional localized metadata)
+//   - /materials/{materialSlug}: Architectural material spec (id, slug, name_ar, name_en, swatch_hex, image, sort_order, optional localized metadata)
+//   - /site_content/{contentKey}: Localized copy entry (key, value_ar, value_en, updated_at)
+//   - /inquiries/{inquiryId}: Private visitor inquiry (full_name, email, phone, topic, unit_code, message, status, created_at). Written server-side via rate-limited Zod-validated Admin SDK API.
+//   - /tour_requests/{tourId}: Private tour booking (full_name, email, phone, tour_type, preferred_date, preferred_time, project_slug, unit_code, notes, status, created_at). Written server-side via rate-limited Zod-validated Admin SDK API.
+//   - /users/{userId}: Private user shortlist (uid, favorites <= 50 unit codes, compareList <= 3 unit codes, updatedAt)
+//
+// Access Matrix:
+//   - /projects, /units, /amenities, /materials, /site_content -> get/list/create/update/delete: isAdmin() only (public catalog browsing is served via the Express Admin SDK API so zero unauthenticated client rules are opened)
+//   - /inquiries, /tour_requests -> get/list/update/delete: isAdmin() only; create: server Admin SDK only (denied to direct clients to prevent spam/bypass of rate limiter)
+//   - /users/{userId} -> get/create/update/delete: isOwner(userId) only; list: denied
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'alfotaih2005@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function uidNotModified() {
+      return ('uid' in resource.data)
+        && ('uid' in request.resource.data)
+        && request.resource.data.uid == resource.data.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 160
+        && email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$');
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['id', 'slug', 'name_ar', 'name_en', 'starting_price', 'hero_image', 'sort_order'])
+        && data.keys().hasOnly([
+          'id', 'slug', 'name_ar', 'name_en', 'tagline_ar', 'tagline_en',
+          'description_ar', 'description_en', 'location_ar', 'location_en',
+          'architecture_style_ar', 'architecture_style_en', 'total_units',
+          'floors_label_ar', 'floors_label_en', 'completion_year',
+          'starting_price', 'hero_image', 'gallery', 'highlights',
+          'masterplan_x', 'masterplan_y', 'sort_order'
+        ])
+        && data.id is int && data.id >= 1
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9-]+$')
+        && data.name_ar is string && data.name_ar.size() >= 1 && data.name_ar.size() <= 160
+        && data.name_en is string && data.name_en.size() >= 1 && data.name_en.size() <= 160
+        && data.starting_price is number && data.starting_price >= 0 && data.starting_price <= 500000000
+        && data.hero_image is string && data.hero_image.size() >= 1 && data.hero_image.size() <= 300
+        && data.sort_order is int && data.sort_order >= 0 && data.sort_order <= 1000
+        && (!('tagline_ar' in data) || (data.tagline_ar is string && data.tagline_ar.size() <= 300))
+        && (!('tagline_en' in data) || (data.tagline_en is string && data.tagline_en.size() <= 300))
+        && (!('description_ar' in data) || (data.description_ar is string && data.description_ar.size() <= 3000))
+        && (!('description_en' in data) || (data.description_en is string && data.description_en.size() <= 3000))
+        && (!('location_ar' in data) || (data.location_ar is string && data.location_ar.size() <= 200))
+        && (!('location_en' in data) || (data.location_en is string && data.location_en.size() <= 200))
+        && (!('architecture_style_ar' in data) || (data.architecture_style_ar is string && data.architecture_style_ar.size() <= 200))
+        && (!('architecture_style_en' in data) || (data.architecture_style_en is string && data.architecture_style_en.size() <= 200))
+        && (!('total_units' in data) || (data.total_units is int && data.total_units >= 0 && data.total_units <= 10000))
+        && (!('floors_label_ar' in data) || (data.floors_label_ar is string && data.floors_label_ar.size() <= 120))
+        && (!('floors_label_en' in data) || (data.floors_label_en is string && data.floors_label_en.size() <= 120))
+        && (!('completion_year' in data) || (data.completion_year is string && data.completion_year.size() <= 40))
+        && (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 20))
+        && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 12))
+        && (!('masterplan_x' in data) || (data.masterplan_x is number && data.masterplan_x >= 0 && data.masterplan_x <= 100))
+        && (!('masterplan_y' in data) || (data.masterplan_y is number && data.masterplan_y >= 0 && data.masterplan_y <= 100));
+    }
+
+    function isValidUnit(data) {
+      return data.keys().hasAll(['id', 'code', 'project_id', 'title_ar', 'title_en', 'type', 'status', 'price', 'area_sqm', 'bedrooms', 'bathrooms', 'floor', 'hero_image'])
+        && data.keys().hasOnly([
+          'id', 'code', 'project_id', 'project_slug', 'project_name_ar', 'project_name_en',
+          'title_ar', 'title_en', 'type', 'status', 'price', 'area_sqm', 'terrace_sqm',
+          'bedrooms', 'bathrooms', 'floor', 'orientation_ar', 'orientation_en',
+          'view_ar', 'view_en', 'summary_ar', 'summary_en',
+          'hero_image', 'gallery', 'features', 'model_zone'
+        ])
+        && data.id is int && data.id >= 1
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9-]+$')
+        && data.project_id is int && data.project_id >= 1
+        && data.title_ar is string && data.title_ar.size() >= 2 && data.title_ar.size() <= 160
+        && data.title_en is string && data.title_en.size() >= 2 && data.title_en.size() <= 160
+        && data.type in ['villa', 'residence', 'penthouse']
+        && data.status in ['available', 'reserved', 'sold']
+        && data.price is number && data.price >= 100000 && data.price <= 500000000
+        && data.area_sqm is number && data.area_sqm >= 30 && data.area_sqm <= 10000
+        && (!('terrace_sqm' in data) || (data.terrace_sqm is number && data.terrace_sqm >= 0 && data.terrace_sqm <= 10000))
+        && data.bedrooms is int && data.bedrooms >= 1 && data.bedrooms <= 20
+        && data.bathrooms is int && data.bathrooms >= 1 && data.bathrooms <= 20
+        && data.floor is int && data.floor >= 0 && data.floor <= 100
+        && data.hero_image is string && data.hero_image.size() >= 1 && data.hero_image.size() <= 300
+        && (!('project_slug' in data) || (data.project_slug is string && data.project_slug.size() <= 80))
+        && (!('project_name_ar' in data) || (data.project_name_ar is string && data.project_name_ar.size() <= 160))
+        && (!('project_name_en' in data) || (data.project_name_en is string && data.project_name_en.size() <= 160))
+        && (!('orientation_ar' in data) || (data.orientation_ar is string && data.orientation_ar.size() <= 80))
+        && (!('orientation_en' in data) || (data.orientation_en is string && data.orientation_en.size() <= 80))
+        && (!('view_ar' in data) || (data.view_ar is string && data.view_ar.size() <= 200))
+        && (!('view_en' in data) || (data.view_en is string && data.view_en.size() <= 200))
+        && (!('summary_ar' in data) || (data.summary_ar is string && data.summary_ar.size() <= 1500))
+        && (!('summary_en' in data) || (data.summary_en is string && data.summary_en.size() <= 1500))
+        && (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 20))
+        && (!('features' in data) || (data.features is list && data.features.size() <= 20))
+        && (!('model_zone' in data) || (data.model_zone is string && data.model_zone.size() <= 64));
+    }
+
+    function isValidAmenity(data) {
+      return data.keys().hasAll(['id', 'slug', 'title_ar', 'title_en', 'image', 'sort_order'])
+        && data.keys().hasOnly([
+          'id', 'slug', 'category_ar', 'category_en', 'title_ar', 'title_en',
+          'description_ar', 'description_en', 'hours_ar', 'hours_en', 'image', 'sort_order'
+        ])
+        && data.id is int && data.id >= 1
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80
+        && data.title_ar is string && data.title_ar.size() >= 1 && data.title_ar.size() <= 160
+        && data.title_en is string && data.title_en.size() >= 1 && data.title_en.size() <= 160
+        && data.image is string && data.image.size() >= 1 && data.image.size() <= 300
+        && data.sort_order is int && data.sort_order >= 0 && data.sort_order <= 1000
+        && (!('category_ar' in data) || (data.category_ar is string && data.category_ar.size() <= 100))
+        && (!('category_en' in data) || (data.category_en is string && data.category_en.size() <= 100))
+        && (!('description_ar' in data) || (data.description_ar is string && data.description_ar.size() <= 1500))
+        && (!('description_en' in data) || (data.description_en is string && data.description_en.size() <= 1500))
+        && (!('hours_ar' in data) || (data.hours_ar is string && data.hours_ar.size() <= 120))
+        && (!('hours_en' in data) || (data.hours_en is string && data.hours_en.size() <= 120));
+    }
+
+    function isValidMaterial(data) {
+      return data.keys().hasAll(['id', 'slug', 'name_ar', 'name_en', 'swatch_hex', 'image', 'sort_order'])
+        && data.keys().hasOnly([
+          'id', 'slug', 'name_ar', 'name_en', 'origin_ar', 'origin_en',
+          'finish_ar', 'finish_en', 'application_ar', 'application_en',
+          'swatch_hex', 'image', 'sort_order'
+        ])
+        && data.id is int && data.id >= 1
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80
+        && data.name_ar is string && data.name_ar.size() >= 1 && data.name_ar.size() <= 160
+        && data.name_en is string && data.name_en.size() >= 1 && data.name_en.size() <= 160
+        && data.swatch_hex is string && data.swatch_hex.size() <= 16 && data.swatch_hex.matches('^#[0-9a-fA-F]{6}$')
+        && data.image is string && data.image.size() >= 1 && data.image.size() <= 300
+        && data.sort_order is int && data.sort_order >= 0 && data.sort_order <= 1000
+        && (!('origin_ar' in data) || (data.origin_ar is string && data.origin_ar.size() <= 200))
+        && (!('origin_en' in data) || (data.origin_en is string && data.origin_en.size() <= 200))
+        && (!('finish_ar' in data) || (data.finish_ar is string && data.finish_ar.size() <= 240))
+        && (!('finish_en' in data) || (data.finish_en is string && data.finish_en.size() <= 240))
+        && (!('application_ar' in data) || (data.application_ar is string && data.application_ar.size() <= 300))
+        && (!('application_en' in data) || (data.application_en is string && data.application_en.size() <= 300));
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll(['key', 'value_ar', 'value_en'])
+        && data.keys().hasOnly(['key', 'value_ar', 'value_en', 'updated_at'])
+        && data.key is string && data.key.size() >= 1 && data.key.size() <= 80
+        && data.value_ar is string && data.value_ar.size() >= 1 && data.value_ar.size() <= 600
+        && data.value_en is string && data.value_en.size() >= 1 && data.value_en.size() <= 600
+        && (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidInquiryUpdate(data) {
+      return data.keys().hasAll(['full_name', 'email', 'message', 'status', 'created_at'])
+        && data.keys().hasOnly(['id', 'full_name', 'email', 'phone', 'topic', 'unit_code', 'message', 'status', 'created_at'])
+        && data.full_name is string && data.full_name.size() >= 2 && data.full_name.size() <= 120
+        && isValidEmail(data.email)
+        && data.message is string && data.message.size() >= 8 && data.message.size() <= 2000
+        && data.status in ['new', 'contacted', 'archived']
+        && data.created_at is string && data.created_at.size() <= 64
+        && (!('id' in data) || (data.id is int && data.id >= 1))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('topic' in data) || data.topic in ['general', 'residence', 'investment', 'press', 'studio'])
+        && (!('unit_code' in data) || (data.unit_code is string && data.unit_code.size() <= 32));
+    }
+
+    function isValidTourUpdate(data) {
+      return data.keys().hasAll(['full_name', 'email', 'phone', 'tour_type', 'preferred_date', 'preferred_time', 'status', 'created_at'])
+        && data.keys().hasOnly([
+          'id', 'full_name', 'email', 'phone', 'tour_type', 'preferred_date',
+          'preferred_time', 'project_slug', 'unit_code', 'notes', 'status', 'created_at'
+        ])
+        && data.full_name is string && data.full_name.size() >= 2 && data.full_name.size() <= 120
+        && isValidEmail(data.email)
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40
+        && data.tour_type in ['private', 'virtual', 'architectural']
+        && data.preferred_date is string && data.preferred_date.size() <= 16
+        && data.preferred_time is string && data.preferred_time.size() >= 3 && data.preferred_time.size() <= 20
+        && data.status in ['pending', 'confirmed', 'completed', 'cancelled']
+        && data.created_at is string && data.created_at.size() <= 64
+        && (!('id' in data) || (data.id is int && data.id >= 1))
+        && (!('project_slug' in data) || (data.project_slug is string && data.project_slug.size() <= 64))
+        && (!('unit_code' in data) || (data.unit_code is string && data.unit_code.size() <= 32))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1500));
+    }
+
+    function isValidUserFavorites(data) {
+      return data.keys().hasAll(['uid', 'favorites', 'compareList', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'favorites', 'compareList', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.favorites is list && data.favorites.size() <= 50
+        && data.favorites.size() == data.favorites.toSet().size()
+        && data.compareList is list && data.compareList.size() <= 3
+        && data.compareList.size() == data.compareList.toSet().size()
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    match /projects/{projectSlug} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidProject(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /units/{unitCode} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidUnit(request.resource.data);
+      allow update: if isAdmin() && isValidUnit(request.resource.data) && areImmutableFieldsUnchanged(['id', 'code', 'project_id']);
+      allow delete: if isAdmin();
+    }
+
+    match /amenities/{amenitySlug} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidAmenity(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /materials/{materialSlug} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidMaterial(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /site_content/{contentKey} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidSiteContent(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get, list: if isAdmin();
+      allow create: if false;
+      allow update: if isAdmin() && isValidInquiryUpdate(request.resource.data) && areImmutableFieldsUnchanged(['id', 'full_name', 'email', 'phone', 'topic', 'unit_code', 'message', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    match /tour_requests/{tourId} {
+      allow get, list: if isAdmin();
+      allow create: if false;
+      allow update: if isAdmin() && isValidTourUpdate(request.resource.data) && areImmutableFieldsUnchanged(['id', 'full_name', 'email', 'phone', 'tour_type', 'preferred_date', 'preferred_time', 'project_slug', 'unit_code', 'notes', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.uid == userId && isValidUserFavorites(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserFavorites(request.resource.data) && uidNotModified();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

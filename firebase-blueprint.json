@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "Conceptual architectural residence collection in the MAQAM showcase.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "description": "Stable numeric display ID" },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "name_ar": { "type": "string", "maxLength": 160 },
+        "name_en": { "type": "string", "maxLength": 160 },
+        "tagline_ar": { "type": "string", "maxLength": 300 },
+        "tagline_en": { "type": "string", "maxLength": 300 },
+        "description_ar": { "type": "string", "maxLength": 3000 },
+        "description_en": { "type": "string", "maxLength": 3000 },
+        "location_ar": { "type": "string", "maxLength": 200 },
+        "location_en": { "type": "string", "maxLength": 200 },
+        "architecture_style_ar": { "type": "string", "maxLength": 200 },
+        "architecture_style_en": { "type": "string", "maxLength": 200 },
+        "total_units": { "type": "integer" },
+        "floors_label_ar": { "type": "string", "maxLength": 120 },
+        "floors_label_en": { "type": "string", "maxLength": 120 },
+        "completion_year": { "type": "string", "maxLength": 40 },
+        "starting_price": { "type": "number" },
+        "hero_image": { "type": "string", "maxLength": 300 },
+        "gallery": { "type": "array", "maxItems": 20 },
+        "highlights": { "type": "array", "maxItems": 12 },
+        "masterplan_x": { "type": "number" },
+        "masterplan_y": { "type": "number" },
+        "sort_order": { "type": "integer" }
+      },
+      "required": ["id", "slug", "name_ar", "name_en", "starting_price", "hero_image", "sort_order"]
+    },
+    "Unit": {
+      "title": "Unit",
+      "description": "Individual conceptual residence unit belonging to a collection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "code": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9-]+$" },
+        "project_id": { "type": "integer" },
+        "project_slug": { "type": "string", "maxLength": 80 },
+        "project_name_ar": { "type": "string", "maxLength": 160 },
+        "project_name_en": { "type": "string", "maxLength": 160 },
+        "title_ar": { "type": "string", "maxLength": 160 },
+        "title_en": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "enum": ["villa", "residence", "penthouse"] },
+        "status": { "type": "string", "enum": ["available", "reserved", "sold"] },
+        "price": { "type": "number" },
+        "area_sqm": { "type": "number" },
+        "terrace_sqm": { "type": "number" },
+        "bedrooms": { "type": "integer" },
+        "bathrooms": { "type": "integer" },
+        "floor": { "type": "integer" },
+        "orientation_ar": { "type": "string", "maxLength": 80 },
+        "orientation_en": { "type": "string", "maxLength": 80 },
+        "view_ar": { "type": "string", "maxLength": 200 },
+        "view_en": { "type": "string", "maxLength": 200 },
+        "summary_ar": { "type": "string", "maxLength": 1500 },
+        "summary_en": { "type": "string", "maxLength": 1500 },
+        "hero_image": { "type": "string", "maxLength": 300 },
+        "gallery": { "type": "array", "maxItems": 20 },
+        "features": { "type": "array", "maxItems": 20 },
+        "model_zone": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "code", "project_id", "title_ar", "title_en", "type", "status", "price", "area_sqm", "bedrooms", "bathrooms", "floor", "hero_image"]
+    },
+    "Amenity": {
+      "title": "Amenity",
+      "description": "Shared architectural amenity or lifestyle space.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "slug": { "type": "string", "maxLength": 80 },
+        "category_ar": { "type": "string", "maxLength": 100 },
+        "category_en": { "type": "string", "maxLength": 100 },
+        "title_ar": { "type": "string", "maxLength": 160 },
+        "title_en": { "type": "string", "maxLength": 160 },
+        "description_ar": { "type": "string", "maxLength": 1500 },
+        "description_en": { "type": "string", "maxLength": 1500 },
+        "hours_ar": { "type": "string", "maxLength": 120 },
+        "hours_en": { "type": "string", "maxLength": 120 },
+        "image": { "type": "string", "maxLength": 300 },
+        "sort_order": { "type": "integer" }
+      },
+      "required": ["id", "slug", "title_ar", "title_en", "image", "sort_order"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Architectural material specification card.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "slug": { "type": "string", "maxLength": 80 },
+        "name_ar": { "type": "string", "maxLength": 160 },
+        "name_en": { "type": "string", "maxLength": 160 },
+        "origin_ar": { "type": "string", "maxLength": 200 },
+        "origin_en": { "type": "string", "maxLength": 200 },
+        "finish_ar": { "type": "string", "maxLength": 240 },
+        "finish_en": { "type": "string", "maxLength": 240 },
+        "application_ar": { "type": "string", "maxLength": 300 },
+        "application_en": { "type": "string", "maxLength": 300 },
+        "swatch_hex": { "type": "string", "maxLength": 16 },
+        "image": { "type": "string", "maxLength": 300 },
+        "sort_order": { "type": "integer" }
+      },
+      "required": ["id", "slug", "name_ar", "name_en", "swatch_hex", "image", "sort_order"]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Localized editable marketing headline/copy entry.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "maxLength": 80 },
+        "value_ar": { "type": "string", "maxLength": 600 },
+        "value_en": { "type": "string", "maxLength": 600 },
+        "updated_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["key", "value_ar", "value_en"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Visitor contact or property inquiry submitted via backend API.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "full_name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "topic": { "type": "string", "enum": ["general", "residence", "investment", "press", "studio"] },
+        "unit_code": { "type": "string", "maxLength": 32 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "archived"] },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["full_name", "email", "message", "status", "created_at"]
+    },
+    "TourRequest": {
+      "title": "TourRequest",
+      "description": "Private, virtual, or architectural tour booking submitted via backend API.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "full_name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "tour_type": { "type": "string", "enum": ["private", "virtual", "architectural"] },
+        "preferred_date": { "type": "string", "maxLength": 16 },
+        "preferred_time": { "type": "string", "maxLength": 20 },
+        "project_slug": { "type": "string", "maxLength": 64 },
+        "unit_code": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["full_name", "email", "phone", "tour_type", "preferred_date", "preferred_time", "status", "created_at"]
+    },
+    "UserFavorites": {
+      "title": "UserFavorites",
+      "description": "Private synced shortlist and comparison list for a signed-in Google user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "favorites": { "type": "array", "maxItems": 50 },
+        "compareList": { "type": "array", "maxItems": 3 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "favorites", "compareList", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectSlug}": {
+      "schema": "Project",
+      "description": "Architectural collections served publicly via backend API and managed by verified admin."
+    },
+    "/units/{unitCode}": {
+      "schema": "Unit",
+      "description": "Residence units served publicly via backend API and managed by verified admin."
+    },
+    "/amenities/{amenitySlug}": {
+      "schema": "Amenity",
+      "description": "Estate amenities served publicly via backend API and managed by verified admin."
+    },
+    "/materials/{materialSlug}": {
+      "schema": "Material",
+      "description": "Material palette records served publicly via backend API and managed by verified admin."
+    },
+    "/site_content/{contentKey}": {
+      "schema": "SiteContent",
+      "description": "Localized editorial copy managed by verified admin."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": "Inquiry",
+      "description": "Private visitor inquiries created via server Admin SDK and managed by verified admin."
+    },
+    "/tour_requests/{tourId}": {
+      "schema": "TourRequest",
+      "description": "Private tour bookings created via server Admin SDK and managed by verified admin."
+    },
+    "/users/{userId}": {
+      "schema": "UserFavorites",
+      "description": "Owner-only synced residence shortlist and comparison preferences."
+    }
+  }
+}
