@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
             path.startsWith("/units/") -> "unit/${path.removePrefix("/units/").trim('/')}"
             path.startsWith("/units") -> "explore"
             path.startsWith("/masterplan") -> "masterplan"
-            path.startsWith("/book-tour") -> "book_tour/"
+            path.startsWith("/book-tour") -> "book_tour"
             path.startsWith("/favorites") -> "favorites"
             path.startsWith("/projects") -> "explore"
             path.startsWith("/download") -> "settings"
@@ -203,7 +203,7 @@ private fun MaqamRootApp(vm: MaqamViewModel, startRoute: String) {
                             onOpenMasterplan = { navController.navigate("masterplan") },
                             onOpenVideoReel = { navController.navigate("video_reel") },
                             onOpenVirtualTour = { navController.navigate("virtual_tour") },
-                            onOpenBookTour = { navController.navigate("book_tour/") },
+                            onOpenBookTour = { navController.navigate("book_tour") },
                             onOpenUnit = { code -> navController.navigate("unit/$code") },
                             onOpenNotifications = { navController.navigate("notifications") },
                             onToggleLang = { vm.toggleLanguage() }
@@ -243,6 +243,7 @@ private fun MaqamRootApp(vm: MaqamViewModel, startRoute: String) {
                             favorites = prefs.favorites,
                             compareList = prefs.compareList,
                             onToggleFavorite = { vm.toggleFavorite(it) },
+                            onToggleCompare = { vm.toggleCompare(it) },
                             onClearCompare = { vm.clearCompare() },
                             onOpenUnit = { code -> navController.navigate("unit/$code") }
                         )
@@ -257,7 +258,7 @@ private fun MaqamRootApp(vm: MaqamViewModel, startRoute: String) {
                             onCheckUpdates = { vm.checkForUpdates(manual = true) },
                             onOpenCalculator = { navController.navigate("calculator") },
                             onOpenVirtualTour = { navController.navigate("virtual_tour") },
-                            onOpenBookTour = { navController.navigate("book_tour/") },
+                            onOpenBookTour = { navController.navigate("book_tour") },
                             onSubmitInquiry = { dto, cb -> vm.submitInquiry(dto, cb) }
                         )
                     }
@@ -267,15 +268,16 @@ private fun MaqamRootApp(vm: MaqamViewModel, startRoute: String) {
                     ) { backStack ->
                         val code = backStack.arguments?.getString("code") ?: ""
                         val unit = units.find { it.code.equals(code, ignoreCase = true) }
+                        val canonicalCode = unit?.code ?: code.uppercase()
                         UnitDetailScreen(
                             lang = lang,
                             unit = unit,
-                            isFav = prefs.favorites.contains(code),
-                            isCmp = prefs.compareList.contains(code),
+                            isFav = prefs.favorites.contains(canonicalCode),
+                            isCmp = prefs.compareList.contains(canonicalCode),
                             onBack = { navController.popBackStack() },
                             onToggleFavorite = { vm.toggleFavorite(it) },
                             onToggleCompare = { vm.toggleCompare(it) },
-                            onBookTour = { c -> navController.navigate("book_tour/$c") },
+                            onBookTour = { c -> navController.navigate("book_tour?code=$c") },
                             onSubmitInquiry = { dto, cb -> vm.submitInquiry(dto, cb) }
                         )
                     }
@@ -283,7 +285,7 @@ private fun MaqamRootApp(vm: MaqamViewModel, startRoute: String) {
                         VirtualTourScreen(
                             lang = lang,
                             onBack = { navController.popBackStack() },
-                            onBookTour = { navController.navigate("book_tour/") }
+                            onBookTour = { navController.navigate("book_tour") }
                         )
                     }
                     composable("video_reel") {
@@ -302,7 +304,7 @@ private fun MaqamRootApp(vm: MaqamViewModel, startRoute: String) {
                         )
                     }
                     composable(
-                        route = "book_tour/{code}",
+                        route = "book_tour?code={code}",
                         arguments = listOf(navArgument("code") { type = NavType.StringType; defaultValue = "" })
                     ) { backStack ->
                         val pre = backStack.arguments?.getString("code") ?: ""

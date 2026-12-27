@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +27,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Panorama
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ViewInAr
@@ -292,7 +296,10 @@ fun HomeScreen(
                             text = tr(lang, "حيث يسكن الضوء في الحجر", "Where Light Inhabits Stone"),
                             style = MaterialTheme.typography.displayLarge
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.horizontalScroll(rememberScrollState())
+                        ) {
                             daylightModes.forEachIndexed { idx, (_, label, _) ->
                                 FilterChip(
                                     selected = selectedLight == idx,
@@ -368,18 +375,21 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     QuickActionTile(
+                        icon = Icons.Outlined.ViewInAr,
                         title = tr(lang, "مجسم ٣D", "3D Maquette"),
                         subtitle = tr(lang, "مخطط تفاعلي", "Interactive"),
                         onClick = onOpenMasterplan,
                         modifier = Modifier.weight(1f)
                     )
                     QuickActionTile(
+                        icon = Icons.Outlined.Panorama,
                         title = tr(lang, "جولة داخلية", "Tour"),
                         subtitle = tr(lang, "غرف وخامات", "Rooms & stone"),
                         onClick = onOpenVirtualTour,
                         modifier = Modifier.weight(1f)
                     )
                     QuickActionTile(
+                        icon = Icons.Outlined.CalendarMonth,
                         title = tr(lang, "احجز زيارة", "Book Visit"),
                         subtitle = tr(lang, "خاصة / افتراضية", "Private"),
                         onClick = onOpenBookTour,
@@ -509,7 +519,13 @@ fun HomeScreen(
 }
 
 @Composable
-private fun QuickActionTile(title: String, subtitle: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun QuickActionTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(2.dp))
@@ -520,7 +536,7 @@ private fun QuickActionTile(title: String, subtitle: String, onClick: () -> Unit
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Icon(Icons.Outlined.ViewInAr, contentDescription = null, tint = MaqamColors.Bronze, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = MaqamColors.Bronze, modifier = Modifier.size(18.dp))
         Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaqamColors.InkMuted, maxLines = 1)
     }

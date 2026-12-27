@@ -75,6 +75,7 @@ fun BookTourScreen(
     var unitCode by remember { mutableStateOf(preselectedUnit) }
     var notes by remember { mutableStateOf("") }
     var statusMsg by remember { mutableStateOf<String?>(null) }
+    var statusIsError by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -107,13 +108,20 @@ fun BookTourScreen(
         item { OutlinedTextField(value = unitCode, onValueChange = { unitCode = it }, label = { Text(tr(lang, "رمز الوحدة (اختياري)", "Unit Code (optional)")) }, modifier = Modifier.fillMaxWidth()) }
         item { OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(tr(lang, "ملاحظات", "Notes")) }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
         if (statusMsg != null) {
-            item { Text(statusMsg!!, style = MaterialTheme.typography.bodyMedium, color = MaqamColors.Champagne) }
+            item {
+                Text(
+                    statusMsg!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (statusIsError) MaqamColors.ErrorTone else MaqamColors.StatusAvailable
+                )
+            }
         }
         item {
             Button(
                 onClick = {
                     val dateOk = Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(date.trim())
                     if (name.trim().length < 2 || !email.contains("@") || phone.trim().length < 5 || !dateOk) {
+                        statusIsError = true
                         statusMsg = tr(lang, "يرجى التأكد من الاسم والبريد والهاتف وصيغة التاريخ YYYY-MM-DD.", "Please verify name, email, phone, and YYYY-MM-DD date format.")
                         return@Button
                     }
@@ -122,9 +130,16 @@ fun BookTourScreen(
                         TourRequestDto(name.trim(), email.trim(), phone.trim(), tourType, date.trim(), time.trim(), "", unitCode.trim(), notes.trim())
                     ) { out ->
                         busy = false
+                        statusIsError = out is SubmitOutcome.Failed
                         statusMsg = when (out) {
-                            is SubmitOutcome.Confirmed -> tr(lang, "تم تأكيد حجز الجولة من الخادم برقم #${out.serverId}.", "Server confirmed tour booking #${out.serverId}.")
-                            SubmitOutcome.QueuedOffline -> tr(lang, "تم حفظ طلب الجولة محلياً وسيُزامَن تلقائياً عند عودة الاتصال.", "Tour request saved offline — will sync automatically on reconnect.")
+                            is SubmitOutcome.Confirmed -> {
+                                notes = ""
+                                tr(lang, "تم تأكيد حجز الجولة من الخادم برقم #${out.serverId}.", "Server confirmed tour booking #${out.serverId}.")
+                            }
+                            SubmitOutcome.QueuedOffline -> {
+                                notes = ""
+                                tr(lang, "تم حفظ طلب الجولة محلياً وسيُزامَن تلقائياً عند عودة الاتصال.", "Tour request saved offline — will sync automatically on reconnect.")
+                            }
                             SubmitOutcome.DuplicatePrevented -> tr(lang, "تم منع التكرار: نفس الموعد مسجّل مسبقاً.", "Duplicate prevented: same slot already submitted.")
                             is SubmitOutcome.Failed -> tr(lang, out.messageAr, out.messageEn)
                         }
@@ -259,6 +274,8 @@ fun SettingsAndMoreScreen(
     var cEmail by remember { mutableStateOf("") }
     var cMsg by remember { mutableStateOf("") }
     var cStatus by remember { mutableStateOf<String?>(null) }
+    var cIsError by remember { mutableStateOf(false) }
+    var cBusy by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian),
@@ -267,7 +284,7 @@ fun SettingsAndMoreScreen(
     ) {
         item {
             Text(tr(lang, "الإعدادات والمزيد", "SETTINGS & MORE"), style = MaterialTheme.typography.labelSmall)
-            Text(tr(lang, "مَقَام V${BuildConfig.VERSION_NAME}", "MAQAM V${BuildConfig.VERSION_NAME}"), style = MaterialTheme.typography.headlineLarge)
+            Text(tr(lang, "مَقَام V${BuildConfig.VERSION_NAME} (تجريبي Beta)", "MAQAM V${BuildConfig.VERSION_NAME} (Beta)"), style = MaterialTheme.typography.headlineLarge)
         }
 
         // Quick tools
@@ -322,26 +339,43 @@ fun SettingsAndMoreScreen(
             OutlinedTextField(value = cName, onValueChange = { cName = it }, label = { Text(tr(lang, "الاسم", "Name")) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = cEmail, onValueChange = { cEmail = it }, label = { Text(tr(lang, "البريد الإلكتروني", "Email")) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = cMsg, onValueChange = { cMsg = it }, label = { Text(tr(lang, "رسالتك", "Message")) }, minLines = 2, modifier = Modifier.fillMaxWidth())
-            if (cStatus != null) Text(cStatus!!, style = MaterialTheme.typography.bodyMedium, color = MaqamColors.Champagne)
+            if (cStatus != null) {
+                Text(
+                    cStatus!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (cIsError) MaqamColors.ErrorTone else MaqamColors.StatusAvailable
+                )
+            }
             Button(
                 onClick = {
                     if (cName.trim().length < 2 || !cEmail.contains("@") || cMsg.trim().length < 8) {
+                        cIsError = true
                         cStatus = tr(lang, "يرجى إكمال الحقول المطلوبة.", "Please complete all fields (8+ char message).")
                         return@Button
                     }
+                    cBusy = true
                     onSubmitInquiry(InquiryRequestDto(cName.trim(), cEmail.trim(), message = cMsg.trim())) { out ->
+                        cBusy = false
+                        cIsError = out is SubmitOutcome.Failed
                         cStatus = when (out) {
-                            is SubmitOutcome.Confirmed -> tr(lang, "تم الاستلام (#${out.serverId}).", "Received (#${out.serverId}).")
-                            SubmitOutcome.QueuedOffline -> tr(lang, "حُفظ للإرسال عند عودة الاتصال.", "Queued offline for sync.")
+                            is SubmitOutcome.Confirmed -> {
+                                cName = ""; cEmail = ""; cMsg = ""
+                                tr(lang, "تم الاستلام (#${out.serverId}).", "Received (#${out.serverId}).")
+                            }
+                            SubmitOutcome.QueuedOffline -> {
+                                cName = ""; cEmail = ""; cMsg = ""
+                                tr(lang, "حُفظ للإرسال عند عودة الاتصال.", "Queued offline for sync.")
+                            }
                             SubmitOutcome.DuplicatePrevented -> tr(lang, "الرسالة مرسلة مسبقاً.", "Already submitted.")
                             is SubmitOutcome.Failed -> tr(lang, out.messageAr, out.messageEn)
                         }
                     }
                 },
+                enabled = !cBusy,
                 colors = ButtonDefaults.buttonColors(containerColor = MaqamColors.Bronze, contentColor = MaqamColors.Obsidian),
                 shape = RoundedCornerShape(2.dp),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(tr(lang, "إرسال الرسالة", "Send Message")) }
+            ) { Text(if (cBusy) tr(lang, "جاري الإرسال...", "Sending...") else tr(lang, "إرسال الرسالة", "Send Message")) }
         }
 
         // App Info, Privacy, Updates & Admin Safe External Browser
@@ -349,13 +383,13 @@ fun SettingsAndMoreScreen(
             Surface(color = MaqamColors.Basalt, border = BorderStroke(1.dp, MaqamColors.LineSubtle), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr(lang, "معلومات التطبيق والأمان", "App Info & Security"), style = MaterialTheme.typography.titleMedium)
-                    Text("Package: ${BuildConfig.APPLICATION_ID} · v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodyMedium)
+                    Text("Package: ${BuildConfig.APPLICATION_ID} · v${BuildConfig.VERSION_NAME}-beta (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodyMedium)
                     Text(
                         tr(lang, "آخر إصدار على الخادم: ${latestRelease?.versionName ?: "—"} · التشفير المحلي: AndroidKeyStore AES-256-GCM", "Latest server release: ${latestRelease?.versionName ?: "—"} · Local keystore: AndroidKeyStore AES-256-GCM"),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        tr(lang, "تنويه ترحيل Capacitor V4.2: عند الترقية من نسخة WebView، لا يمكن قراءة Chromium localStorage مباشرة؛ يُنصح بمراجعة المفضلة أو مزامنتها عبر الموقع.", "Capacitor V4.2 migration note: WebView localStorage does not auto-transfer to Jetpack DataStore; re-save preferred units or sync via the live site."),
+                        tr(lang, "تنويه ترحيل Capacitor V4.2: عند الترقية من نسخة WebView، لا تُنقل بيانات Chromium localStorage تلقائياً إلى Jetpack DataStore؛ يُرجى إعادة حفظ المفضلة أو مراجعتها عبر الموقع.", "Capacitor V4.2 migration note: WebView localStorage is NOT auto-migrated to Jetpack DataStore; re-save preferred units or review them on the live site."),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

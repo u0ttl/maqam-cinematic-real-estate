@@ -60,6 +60,53 @@ class MaqamLogicUnitTest {
     }
 
     @Test
+    fun bookingAndInquiryDtos_serializeAndParseServerResponses() {
+        val inqJson = gson.toJson(
+            run.cloud.maqama.app.data.remote.InquiryRequestDto(
+                fullName = "Test User",
+                email = "test@example.com",
+                phone = "+967770000000",
+                topic = "residence",
+                unitCode = "CP-01",
+                message = "Interested in a private architectural viewing."
+            )
+        )
+        assertTrue(inqJson.contains("\"full_name\":\"Test User\""))
+        assertTrue(inqJson.contains("\"unit_code\":\"CP-01\""))
+
+        val tourJson = gson.toJson(
+            run.cloud.maqama.app.data.remote.TourRequestDto(
+                fullName = "Test User",
+                email = "test@example.com",
+                phone = "+967770000000",
+                tourType = "private",
+                preferredDate = "2027-01-20",
+                preferredTime = "16:30",
+                projectSlug = "cliff-pavilions",
+                unitCode = "CP-01",
+                notes = "Sunset viewing"
+            )
+        )
+        assertTrue(tourJson.contains("\"tour_type\":\"private\""))
+        assertTrue(tourJson.contains("\"preferred_date\":\"2027-01-20\""))
+
+        val res = gson.fromJson("""{"id":42,"status":"pending"}""", run.cloud.maqama.app.data.remote.SubmissionResponseDto::class.java)
+        assertEquals(42, res.id)
+        assertEquals("pending", res.status)
+    }
+
+    @Test
+    fun releaseManifest_parsesBetaFieldsSafely() {
+        val raw = """
+            {"versionName":"5.0.0-beta","versionCode":4,"releaseDate":"2026-12-27","downloadUrl":"https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/v5.0.0-beta/MAQAM-V5.0.0-native-release.apk","fileSizeLabel":"3.5 MB","sha256":"abc123","changelog":{"ar":["ميزة ١"],"en":["Feature 1"]}}
+        """.trimIndent()
+        val m = gson.fromJson(raw, run.cloud.maqama.app.data.remote.ReleaseManifestDto::class.java)
+        assertEquals("5.0.0-beta", m.versionName)
+        assertEquals(4, m.versionCode)
+        assertEquals(1, m.changelog.ar.size)
+    }
+
+    @Test
     fun buildConfig_targetsProductionHttpsAndPreservesPackageId() {
         assertEquals("run.cloud.maqama.app", BuildConfig.APPLICATION_ID)
         assertEquals(4, BuildConfig.VERSION_CODE)

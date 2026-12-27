@@ -6,7 +6,7 @@
  *  - Stale-While-Revalidate for same-origin static assets (JS, CSS, WebP, PNG, WOFF2, SVG).
  *  - Never intercept /api/*, Firebase Auth, cross-origin requests, or streamed MP4 video.
  */
-const CACHE_NAME = 'maqam-pwa-v3';
+const CACHE_NAME = 'maqam-pwa-v4';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -36,7 +36,12 @@ async function precacheAppShellWithBundles() {
       while ((match = re.exec(html)) !== null) {
         refs.add(match[1]);
       }
-      await Promise.allSettled(Array.from(refs).map((u) => cache.add(u)));
+      await Promise.allSettled(
+        Array.from(refs).map(async (u) => {
+          const r = await fetch(u, { cache: 'no-store' });
+          if (r && r.ok) await cache.put(u, r);
+        })
+      );
     }
   } catch {
     // Non-fatal: runtime fetch handler will cache as visited
@@ -95,7 +100,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('/release.json'))
+        .catch(() => caches.match('/release.json', { ignoreVary: true }))
     );
     return;
   }
@@ -119,18 +124,21 @@ self.addEventListener('fetch', (event) => {
 
   if (isCacheableStatic(url) || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || networkFetch;
-      })
+      caches
+        .match(request, { ignoreVary: true })
+        .then((hit) => hit || caches.match(url.pathname, { ignoreVary: true }))
+        .then((cached) => {
+          const networkFetch = fetch(request)
+            .then((response) => {
+              if (response && response.ok) {
+                const copy = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
+              }
+              return response;
+            })
+            .catch(() => cached || Response.error());
+          return cached || networkFetch;
+        })
     );
   }
 });

@@ -1,0 +1,87 @@
+name: Android V5 Beta Emulator Verification (Free Runner)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'native-android/**'
+      - '.github/workflows/android-v5-emulator-test.yml'
+
+jobs:
+  unit-and-emulator-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests and lint
+        working-directory: native-android
+        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maqam-v5-unit-tests
+          path: native-android/app/build/reports/tests/testDebugUnitTest/
+
+      - name: Enable KVM group permissions
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+            ls -la /dev/kvm
+          else
+            echo "KVM not available on this runner"
+          fi
+
+      - name: Boot free Android Emulator, install APK, launch & capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set -e
+            mkdir -p emulator-evidence
+            adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -W -n run.cloud.maqama.app/.MainActivity
+            sleep 5
+            adb exec-out screencap -p > emulator-evidence/01_onboarding.png
+            # Tap Skip (top-left/right depending on locale) or continue
+            adb shell input keyevent 4 || true
+            sleep 2
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > emulator-evidence/window_state.txt
+            adb shell dumpsys meminfo run.cloud.maqama.app > emulator-evidence/meminfo.txt
+            adb logcat -d -s AndroidRuntime:E FATAL:* > emulator-evidence/crashes.txt
+            adb exec-out screencap -p > emulator-evidence/02_after_launch.png
+            if [ -s emulator-evidence/crashes.txt ]; then
+              echo "CRASH DETECTED:"
+              cat emulator-evidence/crashes.txt
+              exit 1
+            fi
+            echo "EMULATOR_SMOKE_PASS=YES"
+
+      - name: Upload emulator screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maqam-v5-emulator-evidence
+          path: emulator-evidence/

@@ -1,0 +1,11 @@
+{
+  "total_checked": 607,
+  "counts": {
+    "verified_official_sha1": 600,
+    "verified_official_direct_sha256": 7
+  },
+  "mismatches": [],
+  "unreachable_samples": [],
+  "direct_sha256_verified_kotlin_1920": 7,
+  "total_verified_official": 607
+}

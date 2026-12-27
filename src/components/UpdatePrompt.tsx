@@ -100,6 +100,8 @@ export const UpdatePrompt: React.FC = () => {
             <strong style={{ fontSize: '1.05rem' }}>
               {isPreviewMode
                 ? t('معاينة نظام التحديثات', 'Update Prompt Preview')
+                : update.isBeta
+                ? t(`إصدار تجريبي جديد متاح — v${update.versionName}`, `Beta Update Available — v${update.versionName}`)
                 : t(`تحديث جديد متاح — v${update.versionName}`, `Update Available — v${update.versionName}`)}
             </strong>
           </div>
@@ -109,10 +111,12 @@ export const UpdatePrompt: React.FC = () => {
         </div>
 
         <p className="muted" style={{ fontSize: '0.88rem', margin: '0 0 0.9rem', lineHeight: 1.65 }}>
-          {t(
-            `الإصدار ${update.versionName} (${update.fileSizeLabel}) متاح الآن. سيتم الاحتفاظ بجميع تفضيلاتك وقوائم المفضلة والمقارنة عند تثبيته فوق النسخة الحالية.`,
-            `Version ${update.versionName} (${update.fileSizeLabel}) is ready. All your favorites, comparisons, and settings are preserved when installing over your current build.`
-          )}
+          {update.migrationNote
+            ? t(update.migrationNote.ar, update.migrationNote.en)
+            : t(
+                `الإصدار ${update.versionName} (${update.fileSizeLabel}) متاح الآن. سيتم الاحتفاظ بجميع تفضيلاتك وقوائم المفضلة والمقارنة عند تثبيته فوق النسخة الحالية.`,
+                `Version ${update.versionName} (${update.fileSizeLabel}) is ready. All your favorites, comparisons, and settings are preserved when installing over your current build.`
+              )}
         </p>
 
         <ul className="update-changelog">

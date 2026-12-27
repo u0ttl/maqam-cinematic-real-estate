@@ -131,7 +131,11 @@ export const DownloadPage: React.FC = () => {
                   className="download-app-icon"
                 />
                 <div className="stack-xs">
-                  <span className="eyebrow">{platformLabel}</span>
+                  <span className="eyebrow">
+                    {release.isBeta
+                      ? t(`${platformLabel} · إصدار تجريبي (Beta)`, `${platformLabel} · Beta Release`)
+                      : platformLabel}
+                  </span>
                   <div className="muted tabular" style={{ fontSize: '0.84rem' }} dir="ltr">
                     v{release.versionName} · code {release.versionCode} · {release.fileSizeLabel}
                   </div>
@@ -139,13 +143,20 @@ export const DownloadPage: React.FC = () => {
               </div>
 
               <h1 className="page-title" style={{ maxWidth: '16ch' }}>
-                {t('مَقَام على هاتفك مباشرة', 'MAQAM in Your Hands')}
+                {release.isBeta
+                  ? t('مَقَام V5 الأصلي (تجريبي)', 'MAQAM V5 Native (Beta)')
+                  : t('مَقَام على هاتفك مباشرة', 'MAQAM in Your Hands')}
               </h1>
               <p className="muted" style={{ maxWidth: '52ch', margin: 0, fontSize: '1.02rem', lineHeight: 1.75 }}>
-                {t(
-                  'تصفح المساكن والمخطط العام ثلاثي الأبعاد والصور المعمارية كتطبيق كامل الشاشة مع دعم عدم الاتصال والمزامنة الفورية مع الموقع الحي.',
-                  'Explore residences, the interactive 3D masterplan, and architectural media in a full-screen app with offline caching and live cloud sync.'
-                )}
+                {release.isBeta
+                  ? t(
+                      'تطبيق Android أصلي مبني بـ Kotlin وJetpack Compose بحجم 3.5 MB مع دعم التصفح دون إنترنت والمزامنة الحية. يُصنَّف حالياً كإصدار تجريبي (Beta) إلى حين اجتياز اختبار الهاتف الحقيقي. يمكنك أيضاً تثبيت نسخة الويب PWA مباشرة.',
+                      'Native Android app built with Kotlin & Jetpack Compose (3.5 MB), offline Room cache, and live cloud sync. Currently labeled Beta until real-device testing passes. You can also install the PWA directly.'
+                    )
+                  : t(
+                      'تصفح المساكن والمخطط العام ثلاثي الأبعاد والصور المعمارية كتطبيق كامل الشاشة مع دعم عدم الاتصال والمزامنة الفورية مع الموقع الحي.',
+                      'Explore residences, the interactive 3D masterplan, and architectural media in a full-screen app with offline caching and live cloud sync.'
+                    )}
               </p>
 
               {/* OS-aware Primary Action Area */}
@@ -176,7 +187,9 @@ export const DownloadPage: React.FC = () => {
                   >
                     <ArrowDownToLine size={17} />
                     <span>
-                      {isAndroid
+                      {release.isBeta
+                        ? t(`تحميل APK تجريبي V${release.versionName} (${release.fileSizeLabel})`, `Download Beta APK v${release.versionName} (${release.fileSizeLabel})`)
+                        : isAndroid
                         ? t(`تحميل APK لـ Android (${release.fileSizeLabel})`, `Download Android APK (${release.fileSizeLabel})`)
                         : t(`ملف APK لهواتف Android (${release.fileSizeLabel})`, `Android APK (${release.fileSizeLabel})`)}
                     </span>
@@ -220,6 +233,12 @@ export const DownloadPage: React.FC = () => {
                 </div>
               </div>
 
+              {release.migrationNote && (
+                <p className="muted" style={{ fontSize: '0.82rem', margin: 0, borderInlineStart: '2px solid #B8935A', paddingInlineStart: '0.75rem', lineHeight: 1.65 }}>
+                  {t(release.migrationNote.ar, release.migrationNote.en)}
+                </p>
+              )}
+
               <p className="muted" style={{ fontSize: '0.78rem', margin: 0 }}>
                 {t(
                   'ملاحظة: التطبيق غير منشور حالياً في متجر Google Play أو App Store — التوزيع مباشر ومجاني بالكامل وموقّع رقمياً.',
@@ -254,6 +273,12 @@ export const DownloadPage: React.FC = () => {
                   </button>
                 ))}
               </div>
+              <p className="muted" style={{ fontSize: '0.74rem', margin: 0, textAlign: 'center', maxWidth: '34ch' }}>
+                {t(
+                  'لقطات مرجعية من نسخة الويب / PWA حتى اجتياز اختبار الهاتف الحقيقي للإصدار الأصلي V5.',
+                  'Reference captures from the Web/PWA edition until real-device testing passes for Native V5.'
+                )}
+              </p>
             </div>
           </div>
         </div>
@@ -415,12 +440,33 @@ export const DownloadPage: React.FC = () => {
                 </div>
               </div>
 
+              <div className="download-hash-item">
+                <span className="muted" style={{ fontSize: '0.78rem' }}>AAB SHA-256 ({release.aabFileSizeLabel})</span>
+                <div className="download-hash-row">
+                  <code dir="ltr">{release.aabSha256 || 'pending'}</code>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => copyText('aab', release.aabSha256)}
+                    aria-label={t('نسخ AAB SHA-256', 'Copy AAB SHA-256')}
+                    disabled={!release.aabSha256}
+                  >
+                    {copiedKey === 'aab' ? <Check size={14} /> : <Copy size={14} />}
+                  </button>
+                </div>
+              </div>
+
               <p className="muted" style={{ fontSize: '0.78rem', margin: 0 }}>
                 {t(
                   `أقل إصدار مدعوم: ${release.minimumSupportedVersion} · الإصدار المثبت لديك: ${APP_VERSION_NAME} (code ${APP_VERSION_CODE})`,
                   `Minimum supported: ${release.minimumSupportedVersion} · Current web/app build: ${APP_VERSION_NAME} (code ${APP_VERSION_CODE})`
                 )}
               </p>
+              {release.aabUrl && (
+                <a href={release.aabUrl} className="link-editorial" style={{ fontSize: '0.84rem' }}>
+                  {t(`تحميل حزمة AAB الموقّعة (${release.aabFileSizeLabel})`, `Download Signed AAB (${release.aabFileSizeLabel})`)}
+                </a>
+              )}
             </div>
           </div>
 
@@ -432,11 +478,18 @@ export const DownloadPage: React.FC = () => {
                   {t('الإصدارات السابقة (للتراجع الآمن)', 'Previous Versions (Rollback)')}
                 </h3>
               </div>
+              <p className="muted" style={{ fontSize: '0.82rem', margin: 0, lineHeight: 1.65 }}>
+                {t(
+                  'ملاحظة التراجع على Android: لا يسمح نظام Android بتثبيت versionCode أقدم فوق إصدار أحدث مباشرة؛ يتطلب الرجوع إلغاء التثبيت أولاً أو إعادة بناء النسخة القديمة برقم versionCode أعلى.',
+                  'Android rollback note: Android prevents installing an older versionCode directly over a newer one. Rolling back requires uninstalling first or rebuilding the older version with a higher versionCode.'
+                )}
+              </p>
               <div className="table-wrap">
                 <table className="editorial-table">
                   <thead>
                     <tr>
                       <th>{t('الإصدار', 'Version')}</th>
+                      <th>{t('البنية', 'Architecture')}</th>
                       <th>{t('التاريخ', 'Date')}</th>
                       <th>{t('الحجم', 'Size')}</th>
                       <th>SHA-256</th>
@@ -447,6 +500,7 @@ export const DownloadPage: React.FC = () => {
                     {release.previousVersions.map((v) => (
                       <tr key={v.versionCode}>
                         <td className="tabular" dir="ltr">v{v.versionName} ({v.versionCode})</td>
+                        <td className="muted" style={{ fontSize: '0.82rem' }}>{v.architecture || 'Capacitor WebView'}</td>
                         <td className="tabular" dir="ltr">{v.releaseDate}</td>
                         <td className="tabular" dir="ltr">{v.fileSizeLabel}</td>
                         <td className="tabular muted" dir="ltr" style={{ fontSize: '0.78rem' }}>

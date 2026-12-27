@@ -1,77 +1,120 @@
-# MAQAM V5.0.0 — Premium Native Android Report & V4.2 Comparison
+# MAQAM V5.0.0-beta — Native Android Beta Report & Verification
 
 **التاريخ:** 2026-12-27  
-**الفرع:** `feat/v5-native-android` (نقطة الاستعادة: `pre-v5-backup`)  
-**الحالة:** مبني وموقّع ومتحقّق وحدوياً محلياً — **بانتظار موافقة المالك قبل الدمج في `main` أو النشر العام أو تحديث `https://maqama.cloud.run`**
+**الحالة:** **إصدار تجريبي (Beta)** — جاهز للتثبيت والاختبار اليدوي على الهاتف الحقيقي، **وليس إصدار إنتاج مستقر بعد** حتى اجتياز اختبار الجهاز الفعلي.  
+**الفرع ونقاط الاستعادة المحفوظة:** `main` (سابقاً `b16f115`)، `v3-baseline`، `v4.1-cloud-live`، `v4.2-pwa-capacitor`، `pre-app-backup`، `pre-v4.3-backup`، `pre-v5-backup`، `feat/v4.3-distribution` (`5db39c4`)، ومراجعة Cloud Run السابقة `maqam-real-estate-00003-gq6`.
 
 ---
 
-## 1. مقارنة فعلية: Capacitor V4.2.0 مقابل Native V5.0.0
+## 1. ملخص الإصلاحات الهندسية والبصرية المنفَّذة في المراجعة الشاملة
 
-| المعيار | Capacitor V4.2.0 (`android/`) | Native V5.0.0 (`native-android/`) |
-| :--- | :--- | :--- |
-| **محرك الواجهات** | Chromium WebView (React/CSS/HTML) | **Kotlin `2.0.21` + Jetpack Compose + Material 3** (أصلي 100%) |
-| **حجم APK الموقّع** | `8.5 MB` | **`3.5 MB`** *(انخفاض **58.8%** بفضل R8 و`shrinkResources`)* |
-| **حجم AAB لـ Google Play** | `8.3 MB` | **`6.8 MB`** *(انخفاض **18.1%**)* |
-| **معرّف الحزمة** | `run.cloud.maqama.app` | `run.cloud.maqama.app` *(مطابق للترقية المباشرة)* |
-| **الإصدار (`versionCode`)** | `4.2.0` (`2`) | `5.0.0` (`4`) |
-| **شهادة التوقيع SHA-256** | `86c83112...24b0a` | `86c83112...24b0a` *(مطابقة 100% — `CERT_MATCH_V42_TO_V5=YES`)* |
-| **الحد الأدنى لـ Android** | API `23` (Android 6.0) | API `24` (Android 7.0) · Target API `35` |
-| **التخزين المحلي** | Chromium `localStorage` | **Room Database** (كتالوج + طابور طلبات + إشعارات) + **DataStore** |
-| **العمل دون إنترنت** | Service Worker / WebView assets | **Room + Coil Disk Cache (80 MB) + صور مدمجة للواجهة + WorkManager Retry** |
-| **الرسومات ثلاثية الأبعاد** | Three.js inside WebView | **مجسم معماري إجرائي ثلاثي الأبعاد أصلي بـ Compose `Canvas`** (تدوير، تكبير، تفكيك طبقات، إضاءة شمسية، بديل جوي للبطارية) |
-| **تشغيل الفيديو** | HTML5 `<video>` | **AndroidX Media3 ExoPlayer** |
-| **الأمان المحلي** | Web Storage | **`AndroidKeyStore` AES-256-GCM** + `network_security_config.xml` (HTTPS فقط) |
-| **الروابط العميقة (Deep Links)** | غير مفعّلة | `https://maqama.cloud.run/{units,projects,masterplan,book-tour,download,favorites}` + `maqam://` |
+تمت مراجعة جميع ملفات `native-android/` و`src/pages/DownloadPage.tsx` و`src/components/UpdatePrompt.tsx` و`public/sw.js`، وإصلاح النقاط التالية فعلياً:
+
+1. **منع تكرار الطلبات عند الإرسال المتصل (`MaqamRepository.kt`):**
+   - تم إصلاح ثغرة عدم حفظ `idempotencyKey` في قاعدة Room عند نجاح الإرسال عبر الإنترنت؛ الآن يُسجَّل كل طلب مؤكد من الخادم بحالة `"synced"` مع حارس `inFlightKeys` متزامن لمنع النقر المزدوج.
+2. **معالجة أخطاء HTTP 4xx في المزامنة الخلفية (`PendingSyncWorker.kt`):**
+   - بدلاً من إعادة المحاولة اللانهائية عند أخطاء التحقق (`400..499` باستثناء `408`/`429`)، تُعلَّم كـ `"failed"` ويُرسل إشعار واضح للمستخدم.
+3. **مسار التنقل والروابط العميقة (`MainActivity.kt`):**
+   - استبدال `book_tour/{code}` بـ `book_tour?code={code}` لتفادي مشاكل Navigation Compose مع المعامل الفارغ، وتوحيد حالة أحرف رمز الوحدة عند فحص المفضلة والمقارنة عبر الروابط العميقة.
+4. **واجهات أصلية محسَّنة (`OnboardingAndHomeScreens.kt`, `ExploreAndDetailScreens.kt`, `FormsAndUtilityScreens.kt`):**
+   - جعل شرائح الإضاءة في الرئيسية قابلة للتمرير أفقياً على الشاشات الضيقة (`360dp`)، وإعطاء كل اختصار أيقونة دلالية مستقلة (`ViewInAr`, `Panorama`, `CalendarMonth`).
+   - إضافة زر إزالة فردي لكل وحدة داخل المقارنة.
+   - إضافة حالة `busy` وتلوين دلالي للنجاح/الخطأ ومسح الحقول عند التأكيد في نموذجي الحجز والتواصل، ووسم واضح بـ **`Beta`** وملاحظة ترحيل Capacitor الصريحة.
+5. **إصلاح الفتح دون إنترنت في الويب PWA (`public/sw.js` v4):**
+   - اكتشف اختبار Playwright الفعلي شاشة بيضاء عند إعادة فتح `/download` في تبويب جديد دون إنترنت بسبب عدم تطابق `caches.match(request)` مع ملفات Vite `crossorigin`. تم الإصلاح باستخدام `ignoreVary: true` والتخزين بمفتاح `url.pathname` وإعادة الاختبار (`OFFLINE_REOPEN_OK: True, LEN: 3648, ERRS: []`).
+6. **تحديث مركز التحميل (`DownloadPage.tsx`, `UpdatePrompt.tsx`, `public/release.json`):**
+   - عرض **Native V5.0.0-beta** بوضوح كإصدار تجريبي مع خيار **PWA**، وعرض بصمة **APK وAAB وCert SHA-256**، وملاحظة **عدم النقل التلقائي لـ `localStorage` من Capacitor**، وملاحظة **عدم السماح بتنزيل `versionCode` أقدم فوق أحدث على Android**.
 
 ---
 
-## 2. نتائج البناء والتحقق الفعلي
+## 2. نتائج البناء والتوقيع والتحقق من سلامة التبعيات
 
-- **Gradle Build:** `BUILD SUCCESSFUL in 34s` (`assembleRelease`, `bundleRelease`, `lintVitalRelease`: **0 أخطاء**، `minifyReleaseWithR8`, `shrinkReleaseRes`).
-- **الاختبارات الوحدوية (`JUnit 4`):** `MaqamLogicUnitTest` — **`5 tests, 0 failures, 0 errors`** (`0.161s`).
-- **توقيع APK:** `apksigner verify` → **`Verifies`** (`v2: true`, RSA `2048-bit`, `CN=MAQAM Studio, OU=Digital Architecture, O=MAQAM, L=Sanaa, C=YE`).
-- **توقيع AAB:** `jarsigner -verify` → **`jar verified.`**.
-- **فحص المحتويات:** **لا يوجد WebView `assets/public/`**، ولا أي `.env` أو `.jks` أو كلمات مرور أو أسرار خادم.
-- **الصلاحيات النهائية (من `aapt2 dump badging`):**
-  - المعلنة صراحة: `INTERNET`, `ACCESS_NETWORK_STATE`.
-  - المضافة تلقائياً بواسطة `WorkManager` (AndroidX): `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` (لإعادة إرسال الطلبات المحفوظة عند عودة الشبكة بعد إعادة التشغيل).
+- **Gradle Build:** `BUILD SUCCESSFUL in 2m 43s` (`minifyReleaseWithR8`, `shrinkReleaseRes`, `lintVitalRelease`: **0 أخطاء**).
+- **اختبارات الوحدات (`JUnit 4`):** `MaqamLogicUnitTest` — **`7 tests, 0 failures, 0 errors`** (`0.231s`).
+- **فحص التوقيع:**
+  - APK (`3,615,551 B` / `3.5 MB`): `apksigner verify` → **`Verifies`**.
+  - AAB (`7,132,473 B` / `6.8 MB`): `jarsigner -verify` → **`jar verified.`** (شهادة التوقيع الذاتية المعتادة).
+  - شهادة التوقيع SHA-256: **`86c8311229c7b437754278bcd3a9c0f256b1ecd544b45fd5102bc7ef82424b0a`** (مطابقة 100% لـ V4.2.0 وV4.3.0).
+- **سلامة تبعيات Maven (`scripts/verify_maven_checksums.py` + `native-android/gradle/verification-metadata.xml`):**
+  - **`607 / 607` (`100.0%`, 0 mismatches)** تم التحقق منها مباشرة مقابل المستودعات الرسمية:
+    - **`600`** ملفاً عبر بصمات `.sha1` الرسمية من `dl.google.com` و`repo.maven.apache.org`.
+    - **`7`** ملفات Kotlin `1.9.20` عبر مطابقة SHA-256 مباشرة من `repo1.maven.org`.
 
-### بصمات SHA-256
+### بصمات SHA-256 المعتمدة للإصدار `V5.0.0-beta`
 ```text
-b36be15dfa6cd714b6566e519eb2bd3d0c6d3310fd206a8c7607510e4542ca1d  MAQAM-V5.0.0-native-release.apk
-fb03d0a3ee42783d86ff2a3f1d90762b5f186637cd137d9c6741515f0ff19967  MAQAM-V5.0.0-native-release.aab
+b1778a0ce5f3f42103a95a3ae3adc061eb7e2539f6e1aad91c5edc532f9ec76e  releases/MAQAM-V5.0.0-native-release.apk
+a6504c4d3f0f8573f73a6ba8f4b76cdea4ed304a26603122d97a9b021f6cc25d  releases/MAQAM-V5.0.0-native-release.aab
 ```
 
 ---
 
-## 3. ترحيل البيانات من Capacitor V4.2 إلى Native V5
-- **ملاحظة تقنية مهمة:** إصدار Capacitor V4.2/V4.3 يخزّن المفضلة وقائمة المقارنة وتفضيل اللغة داخل Chromium WebView `localStorage` (`app_webview/Default/Local Storage/leveldb`)، بينما يستخدم V5 الأصلي **Jetpack DataStore + Room**.
-- لا يستطيع DataStore قراءة قاعدة `leveldb` الداخلية لـ WebView مباشرة بصورة موثوقة، لذلك:
-  - عند التثبيت فوق V4.2 (بنفس `run.cloud.maqama.app` ونفس الشهادة) **لا تنهار النسخة الجديدة**.
-  - يعرض التطبيق داخل تبويب **المزيد / الإعدادات** إشعاراً واضحاً للمستخدم لإعادة حفظ الوحدات المفضلة أو مزامنتها عبر الموقع (`https://maqama.cloud.run/favorites`).
-  - جميع البيانات السحابية في **Firestore Enterprise (`maqam-db`)** (المشاريع، الوحدات، المرافق، الخامات، الاستفسارات، طلبات الجولات) **تبقى مشتركة ومتزامنة بنسبة 100%**.
+## 3. فحص الاتصال الحي بالخادم والأمان والتكلفة السحابية
+
+- **اختبار API الحي (`https://maqama.cloud.run`):**
+  - `GET /api/projects` (`3`)، `/api/units` (`9`)، `/api/amenities` (`4`)، `/api/materials` (`4`) → جميع مفاتيح DTO مطابقة 100%.
+  - `GET /api/health` → `200`, `firestore-enterprise` (`maqam-db`), `conceptualDemo: true`.
+  - `POST /api/inquiries` و`POST /api/tours` ببيانات خاطئة → `400` (تحقق Zod، دون كتابة أي سجل في Firestore).
+  - `POST /api/inquiries` بـ `Origin: https://evil.example` → `403`.
+  - `GET /api/admin/overview` بدون توكن ومع `Origin: https://localhost` → `401` (`Origin` وحده لا يمنح صلاحية إدارة أبداً).
+- **التكلفة السحابية (`gcloud`):**
+  - Cloud Run: مراجعة `maqam-real-estate-00003-gq6` (`512Mi`, `1000m`, `startup-cpu-boost: false`, `--max=1`).
+  - Firestore: `maqam-db` مع `freeTier: true` و`POINT_IN_TIME_RECOVERY_DISABLED`.
+  - حساب الفوترة: `01400A-193CC1-29BA63` (حساب Google Starter Tier الداخلي — **`$0.00 / شهر`** على المستخدم).
 
 ---
 
-## 4. التكلفة والأمن
-- **التكلفة الفعلية:** **`$0.00 / شهر`** (الموقع وFirestore على Google Cloud Starter Tier، ولا حاجة لأي قاعدة بيانات أو خدمة سحابية جديدة، وتوزيع APK/AAB مجاني عبر GitHub).
-- **مفتاح التوقيع:** محفوظ خارج Git في `/home/antigravity/maqam-keystore/maqam-release.jks` مع نسخة احتياطية مشفّرة `AES-256-CBC` (`maqam-release.jks.enc`).
-- **الاتصال الآمن:** `usesCleartextTraffic="false"` + `network_security_config.xml` (HTTPS فقط + شهادات النظام). لا يُستخدم `Origin` كوسيلة مصادقة؛ تسجيل دخول `/admin` يفتح بأمان في متصفح النظام الخارجي.
+## 4. بيئة المحاكي المجانية (بديل `/dev/kvm`)
+
+- هذه البيئة السحابية لا تحتوي على `/dev/kvm` أو هاتف فعلي؛ لذلك **لم يُشغَّل محاكي محلي هنا ولم نُنشئ أي Mockup بدلاً من لقطات حقيقية**.
+- أُضيف سير عمل **GitHub Actions مجاني بالكامل** للمستودع العام: `.github/workflows/android-v5-emulator-test.yml` يشغّل محاكي Android مع تسريع KVM مجاني، يثبّت التطبيق، يلتقط لقطات شاشة، يفحص `logcat` من الانهيارات، ويرفع الأدلة كـ Artifact.
 
 ---
 
-## 5. القيود الصريحة المتبقية (بكل شفافية)
-1. **عدم توفر محاكي Android أو `/dev/kvm` أو هاتف فعلي في هذه البيئة السحابية:** لذلك لم تُلتقَط لقطات شاشة حقيقية أو فيديو تشغيل حقيقي للتطبيق الأصلي، ولم تُنفَّذ `Instrumentation / Compose UI Tests` أو قياسات FPS/ذاكرة/بطارية ميدانية. **لم نُدرج أي Mockup باعتباره دليلاً.**
-2. **المجسم ثلاثي الأبعاد الأصلي (`Masterplan3DScreen`):** مجسم معماري إجرائي تفاعلي مبني بـ **Compose `Canvas`** (تدوير، تكبير، تفكيك طبقات، إضاءة فجر/ظهيرة/غروب/ليل، بديل جوي)، وليس نموذج `Filament`/`GLB` فوتوغرافي لعدم وجود ملف `.glb` معماري أصلي للمشروع.
-3. **مرآة Maven:** استُخدمت مرآة `repo.huaweicloud.com` للقراءة فقط عبر `--init-script` خارج المستودع أثناء `429` من Maven Central و`502` من `aliyun` لإضافة KSP، وبقي `settings.gradle.kts` نظيفاً على `google()` + `mavenCentral()` الرسمية.
-4. **النسخة الحية والموقع:** بقي **`https://maqama.cloud.run`** (الإصدار `00003-gq6`) وفرع `main` ومشروع `android/` (Capacitor) دون أي تعديل أو تعطيل بانتظار موافقتك.
+## 5. مقارنة Capacitor V4.2.0 / V4.3.0 مقابل Native V5.0.0-beta
 
-## 6. قائمة الاختبار اليدوي المطلوبة على جهاز Android حقيقي
-1. ثبّت `MAQAM-V5.0.0-native-release.apk` (تجربة التثبيت النظيف + تجربة الترقية فوق `V4.2.0`).
-2. اختبر **Splash Screen** الداكنة، و**Onboarding** (تخطي/متابعة)، وتبديل اللغة **عربي (RTL) ↔ إنجليزي (LTR)**.
-3. اختبر **الرئيسية** (`DaylightStage`، السحب للتحديث)، و**الاستكشاف** (بحث، Bottom Sheet فلاتر، حفظ المفضلة، مقارنة حتى 3 وحدات).
-4. اختبر **تفاصيل الوحدة** (السحب بين الصور، **مشاركة Android**، المخطط، إرسال استفسار حي والتأكد من وصوله إلى Firestore).
-5. اختبر **المجسم ثلاثي الأبعاد** (تدوير باللمس، تكبير بإصبعين، تفكيك الطبقات، تغيير الإضاءة، مفتاح البديل الجوي).
-6. اختبر **الفيلم المعماري** (`Media3 ExoPlayer`) و**الجولة الداخلية** و**حاسبة الاستثمار** و**حجز جولة**.
-7. أوقف الإنترنت وأعد فتح التطبيق، ثم أرسل استفساراً وتأكد من ظهوره في `Notifications -> Request Queue` كـ `PENDING` ثم مزامنته تلقائياً عبر **WorkManager** عند عودة الشبكة.
+| المعيار | Capacitor V4.2.0 | Capacitor V4.3.0 | Native V5.0.0-beta |
+| :--- | :--- | :--- | :--- |
+| البنية | WebView | WebView | **Kotlin + Jetpack Compose + M3** |
+| حجم APK | `8.5 MB` | `8.6 MB` | **`3.5 MB`** *(أصغر بـ **58.8%**)* |
+| حجم AAB | `8.3 MB` | `8.4 MB` | **`6.8 MB`** |
+| `versionCode` | `2` | `3` | `4` |
+| الحد الأدنى | API `23` | API `23` | API `24` (Android 7.0+) |
+| نقل المفضلة المحلية من Capacitor | — | مدعوم (نفس WebView) | **غير تلقائي (`localStorage` → DataStore)** |
+
+---
+
+## 6. خطة التراجع وحفظ مفتاح التوقيع
+
+- **تراجع الموقع الحي (فوري):**
+  ```bash
+  gcloud run services update-traffic maqam-real-estate \
+    --region europe-west2 --project reverberant-hall-m8spf \
+    --to-revisions maqam-real-estate-00003-gq6=100
+  ```
+- **تراجع تطبيق Android:** ملفات `V4.2.0` (`versionCode 2`) و`V4.3.0` (`versionCode 3`) محفوظة في فرع `android-releases`، لكن **Android يمنع تثبيت `versionCode` أقدم فوق `4` مباشرة**؛ يلزم إلغاء التثبيت أولاً أو إعادة بناء نسخة أقدم برقم `versionCode` أكبر من `4`.
+- **مفتاح التوقيع والنسخة الاحتياطية المشفرة (خارج Git تماماً):**
+  - المفتاح الأصلي: `/home/antigravity/maqam-keystore/maqam-release.jks`
+  - النسخة المشفّرة (`AES-256-CBC PBKDF2-200k`): `/home/antigravity/maqam-keystore/maqam-release.jks.enc` (`KEYSTORE_SHA256=3f6977bd01e523f91e3954a21b2bfb4631e585e5bf4a13b039e83047863111a0`)
+  - **طريقة التسليم الخاصة والآمنة (دون رفعها إلى GitHub أو الدردشة):** انقل `maqam-release.jks.enc` و`backup-passphrase.txt` و`keystore.env` إلى مدير كلمات مرور مشفّر (Bitwarden / 1Password) أو تخزين محلي غير متصل بالإنترنت عبر جهازك مباشرة؛ لا تُرسل كلمة المرور والمفتاح في القناة نفسها.
+
+---
+
+## 7. قائمة الاختبار اليدوي على هاتف Android حقيقي
+
+1. **التثبيت والتحديث:** ثبّت `MAQAM-V5.0.0-native-release.apk` (تجربة التثبيت النظيف، وتجربة الترقية فوق V4.2/V4.3 وتأكد من عدم الانهيار — لاحظ أن المفضلة المحلية من WebView لن تنتقل تلقائياً).
+2. **الإقلاع واللغات:** اختبر Splash Screen الداكنة، وOnboarding (تخطي/متابعة)، والتبديل بين العربية (RTL) والإنجليزية (LTR).
+3. **الرئيسية (`DaylightStage`):** اختبر تمرير شرائح الفجر/الظهيرة/الغروب/الليل، السحب للتحديث، وتشغيل الفيلم المعماري عبر **Media3 ExoPlayer**.
+4. **الاستكشاف والتفاصيل:** اختبر البحث، Bottom Sheet الفلاتر، حفظ المفضلة، مقارنة حتى 3 وحدات وحذف عنصر منفرد، وزر المشاركة الأصلي.
+5. **المجسم ثلاثي الأبعاد والجولة الداخلية:** اختبر التدوير باللمس، التكبير، تفكيك الطبقات، تغيير الإضاءة، ووضع الصورة الجوية البديل.
+6. **الحجز ومنع التكرار:** أرسل حجز جولة أو استفسار، ثم حاول إرسال **نفس البيانات فوراً** وتأكد من ظهور رسالة **"تم منع التكرار"** دون تكرار السجل في الخادم.
+7. **عدم الاتصال والمزامنة:** أوقف الإنترنت، افتح التطبيق وتأكد من عمل الكتالوج والصور المحفوظة، أرسل استفساراً وتأكد من ظهوره كـ `PENDING` في الإشعارات، ثم أعد الإنترنت وتأكد من مزامنته تلقائياً عبر **WorkManager**.
+8. **التحديث والأمان:** تحقق من زر "تحقق من التحديث" وفتح `/admin` في المتصفح الخارجي.
+
+---
+
+## 8. القيود المتبقية
+
+- لم يُختبر APK على جهاز Android فعلي أو محاكي محلي بعد (غياب `/dev/kvm`)؛ يُصنَّف التطبيق **Beta** حتى يجتاز قائمة الاختبار أعلاه ونتائج GitHub Actions Emulator.
+- المجسم ثلاثي الأبعاد إجرائي في Compose `Canvas` وليس ملف `Filament`/`GLB` فوتوغرافي لعدم توفر نموذج `.glb` أصلي.
+- لم تُدمَج خطوط عربية مخصصة `.ttf` داخل APK بعد (يعتمد حالياً على خطوط النظام للحفاظ على صغر الحجم `3.5 MB`).
+- لقطات الشاشة داخل صفحة `/download` مأخوذة من نسخة الويب/PWA ومُوضَّح ذلك بصراحة أسفل الهاتف حتى تتوفر لقطات الهاتف الحقيقي.

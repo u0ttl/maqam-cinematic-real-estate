@@ -8,6 +8,8 @@ export interface ReleaseVersionItem {
   versionName: string;
   versionCode: number;
   releaseDate: string;
+  channel?: string;
+  architecture?: string;
   downloadUrl: string;
   fileSizeBytes: number;
   fileSizeLabel: string;
@@ -18,6 +20,9 @@ export interface ReleaseManifest {
   versionName: string;
   versionCode: number;
   releaseDate: string;
+  channel?: string;
+  isBeta?: boolean;
+  architecture?: string;
   packageId: string;
   minAndroidSdk: number;
   targetAndroidSdk: number;
@@ -33,6 +38,10 @@ export interface ReleaseManifest {
   sha256: string;
   aabSha256: string;
   signingCertSha256: string;
+  migrationNote?: {
+    ar: string;
+    en: string;
+  };
   changelog: {
     ar: string[];
     en: string[];

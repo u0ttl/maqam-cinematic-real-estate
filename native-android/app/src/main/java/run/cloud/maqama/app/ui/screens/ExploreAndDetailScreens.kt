@@ -546,6 +546,7 @@ fun FavoritesCompareScreen(
     favorites: Set<String>,
     compareList: Set<String>,
     onToggleFavorite: (String) -> Unit,
+    onToggleCompare: (String) -> Unit,
     onClearCompare: () -> Unit,
     onOpenUnit: (String) -> Unit
 ) {
@@ -584,7 +585,7 @@ fun FavoritesCompareScreen(
                         Text(formatUsd(u.price), style = MaterialTheme.typography.bodyMedium, color = MaqamColors.Champagne)
                     }
                     IconButton(onClick = { onToggleFavorite(u.code) }) {
-                        Icon(Icons.Outlined.Favorite, contentDescription = null, tint = MaqamColors.Champagne)
+                        Icon(Icons.Outlined.Favorite, contentDescription = tr(lang, "إزالة من المفضلة", "Remove favorite"), tint = MaqamColors.Champagne)
                     }
                 }
             }
@@ -609,10 +610,15 @@ fun FavoritesCompareScreen(
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     compared.forEach { u ->
                         Column(
-                            modifier = Modifier.width(190.dp).background(MaqamColors.Basalt).border(1.dp, MaqamColors.LineStrong).padding(12.dp),
+                            modifier = Modifier.width(196.dp).background(MaqamColors.Basalt).border(1.dp, MaqamColors.LineStrong).padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(u.code, style = MaterialTheme.typography.labelSmall)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(u.code, style = MaterialTheme.typography.labelSmall)
+                                IconButton(onClick = { onToggleCompare(u.code) }, modifier = Modifier.size(28.dp)) {
+                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = tr(lang, "إزالة من المقارنة", "Remove from comparison"), tint = MaqamColors.InkMuted, modifier = Modifier.size(16.dp))
+                                }
+                            }
                             Text(tr(lang, u.titleAr, u.titleEn), style = MaterialTheme.typography.titleMedium, maxLines = 1)
                             Text(formatUsd(u.price), style = MaterialTheme.typography.titleMedium, color = MaqamColors.Champagne)
                             Text("${tr(lang, "الحالة:", "Status:")} ${statusLabel(lang, u.status)}", style = MaterialTheme.typography.bodyMedium)

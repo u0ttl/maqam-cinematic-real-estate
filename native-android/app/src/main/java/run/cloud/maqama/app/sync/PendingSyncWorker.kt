@@ -58,6 +58,21 @@ class PendingSyncWorker(
                         )
                     )
                 }
+            } catch (e: retrofit2.HttpException) {
+                if (e.code() in 400..499 && e.code() != 408 && e.code() != 429) {
+                    dao.updatePendingStatus(req.localId, "failed")
+                    dao.insertNotification(
+                        NotificationEntity(
+                            titleAr = "تعذر إرسال طلب محفوظ",
+                            titleEn = "Queued request rejected",
+                            bodyAr = "رفض الخادم البيانات (HTTP ${e.code()}). يرجى مراجعة الطلب وإعادة المحاولة.",
+                            bodyEn = "Server rejected payload (HTTP ${e.code()}). Please review and resubmit.",
+                            createdAtMs = System.currentTimeMillis()
+                        )
+                    )
+                } else {
+                    anyRetry = true
+                }
             } catch (_: Exception) {
                 anyRetry = true
             }

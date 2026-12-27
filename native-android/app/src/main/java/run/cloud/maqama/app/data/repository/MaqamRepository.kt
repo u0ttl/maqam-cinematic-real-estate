@@ -186,15 +186,28 @@ class MaqamRepository(
         return md.digest(value.toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
     }
 
+    private val inFlightKeys = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
     suspend fun submitInquiry(dto: InquiryRequestDto): SubmitOutcome {
         val key = hashKey("inq|${dto.email.lowercase()}|${dto.unitCode}|${dto.message.trim()}")
-        if (dao.countByIdempotencyKey(key) > 0) {
+        if (dao.countByIdempotencyKey(key) > 0 || !inFlightKeys.add(key)) {
             return SubmitOutcome.DuplicatePrevented
         }
 
         if (isOnline()) {
             return try {
                 val res = api.submitInquiry(dto)
+                dao.insertPendingRequest(
+                    PendingRequestEntity(
+                        idempotencyKey = key,
+                        kind = "inquiry",
+                        payloadJson = gson.toJson(dto),
+                        summaryAr = "استفسار مؤكد #${res.id}: ${dto.unitCode.ifBlank { "عام" }}",
+                        summaryEn = "Confirmed inquiry #${res.id}: ${dto.unitCode.ifBlank { "General" }}",
+                        createdAtMs = System.currentTimeMillis(),
+                        status = "synced"
+                    )
+                )
                 dao.insertNotification(
                     NotificationEntity(
                         titleAr = "تم استلام استفسارك بنجاح",
@@ -210,32 +223,49 @@ class MaqamRepository(
                     messageAr = "تعذر تأكيد الاستفسار من الخادم. تأكد من صحة البيانات أو حاول مجدداً.",
                     messageEn = "Server could not confirm the inquiry. Please check fields and retry."
                 )
+            } finally {
+                inFlightKeys.remove(key)
             }
         } else {
-            dao.insertPendingRequest(
-                PendingRequestEntity(
-                    idempotencyKey = key,
-                    kind = "inquiry",
-                    payloadJson = gson.toJson(dto),
-                    summaryAr = "استفسار: ${dto.unitCode.ifBlank { "عام" }}",
-                    summaryEn = "Inquiry: ${dto.unitCode.ifBlank { "General" }}",
-                    createdAtMs = System.currentTimeMillis()
+            return try {
+                dao.insertPendingRequest(
+                    PendingRequestEntity(
+                        idempotencyKey = key,
+                        kind = "inquiry",
+                        payloadJson = gson.toJson(dto),
+                        summaryAr = "استفسار: ${dto.unitCode.ifBlank { "عام" }}",
+                        summaryEn = "Inquiry: ${dto.unitCode.ifBlank { "General" }}",
+                        createdAtMs = System.currentTimeMillis()
+                    )
                 )
-            )
-            PendingSyncWorker.enqueue(context)
-            return SubmitOutcome.QueuedOffline
+                PendingSyncWorker.enqueue(context)
+                SubmitOutcome.QueuedOffline
+            } finally {
+                inFlightKeys.remove(key)
+            }
         }
     }
 
     suspend fun submitTour(dto: TourRequestDto): SubmitOutcome {
         val key = hashKey("tour|${dto.email.lowercase()}|${dto.preferredDate}|${dto.preferredTime}|${dto.unitCode}")
-        if (dao.countByIdempotencyKey(key) > 0) {
+        if (dao.countByIdempotencyKey(key) > 0 || !inFlightKeys.add(key)) {
             return SubmitOutcome.DuplicatePrevented
         }
 
         if (isOnline()) {
             return try {
                 val res = api.submitTour(dto)
+                dao.insertPendingRequest(
+                    PendingRequestEntity(
+                        idempotencyKey = key,
+                        kind = "tour",
+                        payloadJson = gson.toJson(dto),
+                        summaryAr = "حجز جولة مؤكد #${res.id}: ${dto.preferredDate}",
+                        summaryEn = "Confirmed tour #${res.id}: ${dto.preferredDate}",
+                        createdAtMs = System.currentTimeMillis(),
+                        status = "synced"
+                    )
+                )
                 dao.insertNotification(
                     NotificationEntity(
                         titleAr = "تم تأكيد طلب الجولة",
@@ -251,20 +281,26 @@ class MaqamRepository(
                     messageAr = "تعذر تأكيد حجز الجولة من الخادم. تأكد من صحة الحقول وحاول مجدداً.",
                     messageEn = "Server could not confirm the tour booking. Please verify fields and retry."
                 )
+            } finally {
+                inFlightKeys.remove(key)
             }
         } else {
-            dao.insertPendingRequest(
-                PendingRequestEntity(
-                    idempotencyKey = key,
-                    kind = "tour",
-                    payloadJson = gson.toJson(dto),
-                    summaryAr = "حجز جولة: ${dto.preferredDate}",
-                    summaryEn = "Tour: ${dto.preferredDate}",
-                    createdAtMs = System.currentTimeMillis()
+            return try {
+                dao.insertPendingRequest(
+                    PendingRequestEntity(
+                        idempotencyKey = key,
+                        kind = "tour",
+                        payloadJson = gson.toJson(dto),
+                        summaryAr = "حجز جولة: ${dto.preferredDate}",
+                        summaryEn = "Tour: ${dto.preferredDate}",
+                        createdAtMs = System.currentTimeMillis()
+                    )
                 )
-            )
-            PendingSyncWorker.enqueue(context)
-            return SubmitOutcome.QueuedOffline
+                PendingSyncWorker.enqueue(context)
+                SubmitOutcome.QueuedOffline
+            } finally {
+                inFlightKeys.remove(key)
+            }
         }
     }
 

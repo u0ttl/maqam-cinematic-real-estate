@@ -1,0 +1,23 @@
+{
+  "desktop_has_beta": true,
+  "desktop_has_migration_note": true,
+  "desktop_has_rollback_note": true,
+  "desktop_has_v43_and_v42": true,
+  "desktop_has_apk_sha": true,
+  "desktop_overflow_x": false,
+  "update_prompt_shows_migration": true,
+  "desktop_errors": [],
+  "mobile_overflow_x": false,
+  "mobile_apk_href": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.0.0-native-release.apk",
+  "sw_info": {
+    "regCount": 1,
+    "cacheKeys": [
+      "maqam-pwa-v4"
+    ],
+    "cachedCount": 16
+  },
+  "offline_reopen_rendered": false,
+  "mobile_errors": [],
+  "iphone_has_apk_btn": 0,
+  "iphone_has_safari_pwa": true
+}
