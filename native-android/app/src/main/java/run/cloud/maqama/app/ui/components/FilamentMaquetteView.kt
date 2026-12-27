@@ -61,66 +61,66 @@ private data class LightPreset(
 private fun presetForMode(mode: Int): LightPreset = when (mode) {
     // 0: Dawn (الفجر)
     0 -> LightPreset(
-        sunColor = Triple(1.0f, 0.80f, 0.70f),
-        sunIntensity = 65_000f,
+        sunColor = Triple(1.0f, 0.84f, 0.74f),
+        sunIntensity = 80_000f,
         sunDir = Triple(-0.72f, -0.36f, -0.58f),
-        iblIntensity = 38_000f,
+        iblIntensity = 52_000f,
         iblBands = floatArrayOf(
-            0.78f, 0.76f, 0.88f,
-            0.16f, 0.14f, 0.20f,
+            0.82f, 0.82f, 0.96f,
+            0.18f, 0.16f, 0.22f,
             -0.06f, -0.03f, 0.04f,
             0.05f, 0.04f, 0.02f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         ),
-        skyColor = floatArrayOf(0.32f, 0.30f, 0.42f, 1f),
+        skyColor = floatArrayOf(0.46f, 0.50f, 0.62f, 1f),
         emissiveBoost = 1.6f
     )
     // 1: Noon (الظهيرة)
     1 -> LightPreset(
         sunColor = Triple(1.0f, 0.98f, 0.95f),
-        sunIntensity = 110_000f,
-        sunDir = Triple(-0.32f, -0.86f, -0.38f),
-        iblIntensity = 48_000f,
+        sunIntensity = 120_000f,
+        sunDir = Triple(-0.32f, -0.82f, -0.45f),
+        iblIntensity = 62_000f,
         iblBands = floatArrayOf(
-            0.95f, 0.98f, 1.02f,
-            0.22f, 0.24f, 0.28f,
+            0.98f, 1.00f, 1.04f,
+            0.24f, 0.26f, 0.30f,
             0.0f, 0.0f, 0.0f,
             0.02f, 0.02f, 0.02f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         ),
-        skyColor = floatArrayOf(0.42f, 0.56f, 0.68f, 1f),
+        skyColor = floatArrayOf(0.54f, 0.68f, 0.80f, 1f),
         emissiveBoost = 0.25f
     )
     // 2: Golden Hour (الغروب)
     2 -> LightPreset(
-        sunColor = Triple(1.0f, 0.78f, 0.50f),
-        sunIntensity = 95_000f,
-        sunDir = Triple(-0.78f, -0.32f, -0.54f),
-        iblIntensity = 42_000f,
+        sunColor = Triple(1.0f, 0.82f, 0.56f),
+        sunIntensity = 115_000f,
+        sunDir = Triple(-0.68f, -0.36f, -0.62f),
+        iblIntensity = 58_000f,
         iblBands = floatArrayOf(
-            0.88f, 0.74f, 0.60f,
-            0.22f, 0.14f, 0.08f,
+            0.92f, 0.82f, 0.72f,
+            0.24f, 0.16f, 0.10f,
             -0.06f, -0.02f, 0.0f,
             0.04f, 0.02f, 0.01f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         ),
-        skyColor = floatArrayOf(0.38f, 0.28f, 0.21f, 1f),
-        emissiveBoost = 2.6f
+        skyColor = floatArrayOf(0.30f, 0.35f, 0.43f, 1f),
+        emissiveBoost = 2.8f
     )
     // 3: Night (الليل)
     else -> LightPreset(
-        sunColor = Triple(0.62f, 0.74f, 0.96f),
-        sunIntensity = 28_000f,
+        sunColor = Triple(0.68f, 0.80f, 1.0f),
+        sunIntensity = 38_000f,
         sunDir = Triple(0.45f, -0.68f, -0.56f),
-        iblIntensity = 18_000f,
+        iblIntensity = 26_000f,
         iblBands = floatArrayOf(
-            0.28f, 0.34f, 0.48f,
-            0.06f, 0.08f, 0.14f,
+            0.32f, 0.38f, 0.54f,
+            0.08f, 0.10f, 0.16f,
             0.0f, 0.0f, 0.0f,
             0.0f, 0.0f, 0.0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f
         ),
-        skyColor = floatArrayOf(0.06f, 0.08f, 0.14f, 1f),
+        skyColor = floatArrayOf(0.06f, 0.09f, 0.16f, 1f),
         emissiveBoost = 6.0f
     )
 }
@@ -163,10 +163,10 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
     init {
         FilamentBootstrap.ensureInit()
         manipulator = Manipulator.Builder()
-            .targetPosition(0f, 0f, 0f)
-            .orbitHomePosition(-1.25f, 0.95f, 1.95f)
-            .viewport(1080, 1080)
-            .orbitSpeed(0.005f, 0.005f)
+            .targetPosition(0f, 0.02f, 0f)
+            .orbitHomePosition(-0.62f, 0.42f, 0.96f)
+            .viewport(1080, 1050)
+            .orbitSpeed(0.0045f, 0.0045f)
             .zoomSpeed(0.02f)
             .build(Manipulator.Mode.ORBIT)
 
@@ -316,10 +316,10 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
     fun focusCollection(zone: String) {
         if (!modelLoaded) return
         val (yawDeg, pitchDeg, dist) = when (zone) {
-            "cliff-pavilions" -> Triple(-38f, 22f, 1.55f)
-            "light-terraces" -> Triple(6f, 24f, 1.48f)
-            "panorama-crown" -> Triple(34f, 26f, 1.45f)
-            else -> Triple(-32f, 24f, 2.35f)
+            "cliff-pavilions" -> Triple(-38f, 24f, 0.92f)
+            "light-terraces" -> Triple(8f, 26f, 0.88f)
+            "panorama-crown" -> Triple(34f, 28f, 0.86f)
+            else -> Triple(-30f, 24f, 1.18f)
         }
         val radY = Math.toRadians(yawDeg.toDouble())
         val radP = Math.toRadians(pitchDeg.toDouble())
@@ -328,7 +328,7 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
         val ez = (dist * cos(radP) * cos(radY)).toFloat()
         runCatching {
             val tmp = Manipulator.Builder()
-                .targetPosition(0f, 0f, 0f)
+                .targetPosition(0f, 0.02f, 0f)
                 .orbitHomePosition(ex, ey, ez)
                 .build(Manipulator.Mode.ORBIT)
             manipulator.jumpToBookmark(tmp.homeBookmark)

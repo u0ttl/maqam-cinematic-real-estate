@@ -68,16 +68,16 @@ sleep 10
 dismiss_anr
 adb exec-out screencap -p > emulator-evidence/06_filament_3d_golden.png
 
-# Orbit drag across the 3D viewport
-adb shell input swipe 320 1050 740 980 700
-sleep 5
+# Orbit drag sideways & slightly down (stays above ocean plane!) for dramatic 3/4 aerial angle
+adb shell input swipe 300 940 680 1050 700
+sleep 4
 adb exec-out screencap -p > emulator-evidence/07_filament_3d_orbited.png
 
-# Short clean walkthrough MP4 of interactive 3D + UI after shaders compiled
+# Short clean walkthrough MP4 of interactive 3D + lighting toggle after shaders compiled
 adb shell screenrecord --time-limit 10 --bit-rate 1500000 /data/local/tmp/maqam_v51.mp4 &
 REC_PID=$!
 sleep 2
-adb shell input swipe 720 1000 320 1060 700
+adb shell input swipe 680 1020 340 990 700
 sleep 4
 adb shell pkill -INT screenrecord || true
 wait "$REC_PID" 2>/dev/null || true
