@@ -150,8 +150,8 @@ export const DownloadPage: React.FC = () => {
               <p className="muted" style={{ maxWidth: '52ch', margin: 0, fontSize: '1.02rem', lineHeight: 1.75 }}>
                 {release.isBeta
                   ? t(
-                      'تطبيق Android أصلي مبني بـ Kotlin وJetpack Compose بحجم 3.5 MB مع دعم التصفح دون إنترنت والمزامنة الحية. يُصنَّف حالياً كإصدار تجريبي (Beta) إلى حين اجتياز اختبار الهاتف الحقيقي. يمكنك أيضاً تثبيت نسخة الويب PWA مباشرة.',
-                      'Native Android app built with Kotlin & Jetpack Compose (3.5 MB), offline Room cache, and live cloud sync. Currently labeled Beta until real-device testing passes. You can also install the PWA directly.'
+                      `تطبيق Android أصلي مبني بـ Kotlin وJetpack Compose بحجم ${release.fileSizeLabel} مع دعم التصفح دون إنترنت والمزامنة الحية. يُصنَّف حالياً كإصدار تجريبي (Beta) إلى حين اجتياز اختبار الهاتف الحقيقي. يمكنك أيضاً تثبيت نسخة الويب PWA مباشرة.`,
+                      `Native Android app built with Kotlin & Jetpack Compose (${release.fileSizeLabel}), offline Room cache, and live cloud sync. Currently labeled Beta until real-device testing passes. You can also install the PWA directly.`
                     )
                   : t(
                       'تصفح المساكن والمخطط العام ثلاثي الأبعاد والصور المعمارية كتطبيق كامل الشاشة مع دعم عدم الاتصال والمزامنة الفورية مع الموقع الحي.',
