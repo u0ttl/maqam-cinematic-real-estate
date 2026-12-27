@@ -3,9 +3,19 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { ADMIN_EMAIL, DATABASE_ID, PROJECT_ID, adminAuth, db, ensureSeeded, nextCounter } from './firestore.mjs';
+import { ADMIN_EMAIL, DATABASE_ID, PROJECT_ID, adminAuth, db, nextCounter } from './firestore.mjs';
+import {
+  TOUR_TIMEZONE,
+  createWithIdempotency,
+  paginateDescById,
+  parseIdempotencyKey,
+  redactForLog,
+  validatePreferredDate,
+  validatePreferredTime,
+} from './lib/domain.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -17,6 +27,17 @@ const app = express();
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  const incoming = req.headers['x-request-id'];
+  const requestId =
+    typeof incoming === 'string' && /^[A-Za-z0-9._:-]{6,64}$/.test(incoming.trim())
+      ? incoming.trim()
+      : crypto.randomUUID();
+  req.requestId = requestId;
+  res.setHeader('X-Request-Id', requestId);
+  next();
+});
 
 app.use(
   helmet({
@@ -65,7 +86,8 @@ app.use('/api', (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,Idempotency-Key,X-Request-Id');
+    res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id');
     if (req.method === 'OPTIONS') return res.status(204).end();
     return next();
   }
@@ -142,6 +164,34 @@ const asyncHandler = (fn) => (req, res, next) => {
 };
 
 // --- Public API ---
+// Liveness: confirms HTTP process is responsive (must NOT depend on shared DB).
+app.get('/api/health/live', (_req, res) => {
+  res.json({ status: 'ok', probe: 'liveness', service: 'MAQAM Showcase API' });
+});
+
+// Readiness: bounded dependency check against Firestore.
+app.get(
+  '/api/health/ready',
+  asyncHandler(async (_req, res) => {
+    try {
+      await Promise.race([
+        db.collection('meta').doc('counters').get(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('readiness_timeout')), 4000)),
+      ]);
+      res.json({
+        status: 'ready',
+        probe: 'readiness',
+        backend: 'firestore-enterprise',
+        projectId: PROJECT_ID,
+        databaseId: DATABASE_ID,
+      });
+    } catch {
+      res.status(503).json({ status: 'degraded', probe: 'readiness', backend: 'firestore-enterprise' });
+    }
+  })
+);
+
+// Backward-compatible summary health endpoint
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
@@ -156,7 +206,6 @@ app.get('/api/health', (_req, res) => {
 app.get(
   '/api/projects',
   asyncHandler(async (_req, res) => {
-    await ensureSeeded();
     const snap = await db.collection('projects').orderBy('sort_order', 'asc').get();
     res.json(snap.docs.map((d) => d.data()));
   })
@@ -165,7 +214,6 @@ app.get(
 app.get(
   '/api/projects/:slug',
   asyncHandler(async (req, res) => {
-    await ensureSeeded();
     const doc = await db.collection('projects').doc(req.params.slug).get();
     if (!doc.exists) return res.status(404).json({ error: 'Project not found' });
     const project = doc.data();
@@ -180,7 +228,6 @@ app.get(
 app.get(
   '/api/units',
   asyncHandler(async (req, res) => {
-    await ensureSeeded();
     const { project, type, status, minPrice, maxPrice, minArea, bedrooms, q, sort } = req.query;
     const snap = await db.collection('units').get();
     let rows = snap.docs.map((d) => d.data());
@@ -232,7 +279,6 @@ app.get(
 app.get(
   '/api/units/:idOrCode',
   asyncHandler(async (req, res) => {
-    await ensureSeeded();
     const key = req.params.idOrCode;
     if (/^\d+$/.test(key)) {
       const snap = await db.collection('units').where('id', '==', Number(key)).limit(1).get();
@@ -248,7 +294,6 @@ app.get(
 app.get(
   '/api/amenities',
   asyncHandler(async (_req, res) => {
-    await ensureSeeded();
     const snap = await db.collection('amenities').orderBy('sort_order', 'asc').get();
     res.json(snap.docs.map((d) => d.data()));
   })
@@ -257,7 +302,6 @@ app.get(
 app.get(
   '/api/materials',
   asyncHandler(async (_req, res) => {
-    await ensureSeeded();
     const snap = await db.collection('materials').orderBy('sort_order', 'asc').get();
     res.json(snap.docs.map((d) => d.data()));
   })
@@ -266,7 +310,6 @@ app.get(
 app.get(
   '/api/content',
   asyncHandler(async (_req, res) => {
-    await ensureSeeded();
     const snap = await db.collection('site_content').get();
     const out = {};
     for (const d of snap.docs) {
@@ -290,20 +333,44 @@ app.post(
   '/api/inquiries',
   submitLimiter,
   asyncHandler(async (req, res) => {
-    await ensureSeeded();
+    const idem = parseIdempotencyKey(req.headers['idempotency-key']);
+    if (!idem.valid) {
+      return res.status(400).json({ error: 'Invalid Idempotency-Key header (8-128 safe characters)', code: 'INVALID_IDEMPOTENCY_KEY' });
+    }
     const parsed = inquirySchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors });
     }
-    const id = await nextCounter('inquiries');
-    const doc = {
-      id,
-      ...parsed.data,
-      status: 'new',
-      created_at: new Date().toISOString(),
-    };
-    await db.collection('inquiries').doc(String(id)).set(doc);
-    res.status(201).json({ id, status: 'new' });
+    const unitCode = parsed.data.unit_code.toUpperCase();
+    if (unitCode) {
+      const unitSnap = await db.collection('units').doc(unitCode).get();
+      if (!unitSnap.exists) {
+        return res.status(400).json({ error: 'Referenced unit_code does not exist', code: 'INVALID_UNIT_REF' });
+      }
+    }
+    const normalizedPayload = { ...parsed.data, unit_code: unitCode };
+    const result = await createWithIdempotency({
+      db,
+      collectionName: 'inquiries',
+      counterKey: 'inquiries',
+      scope: 'inquiry',
+      idempotencyKey: idem.key,
+      payload: normalizedPayload,
+      buildDocument: (id, createdAt) => ({
+        id,
+        ...normalizedPayload,
+        status: 'new',
+        created_at: createdAt,
+        request_id: req.requestId,
+      }),
+      buildResponse: (id) => ({
+        id,
+        status: 'new',
+        receipt_status: 'received',
+        request_id: req.requestId,
+      }),
+    });
+    res.status(result.httpStatus).json(result.body);
   })
 );
 
@@ -323,20 +390,66 @@ app.post(
   '/api/tours',
   submitLimiter,
   asyncHandler(async (req, res) => {
-    await ensureSeeded();
+    const idem = parseIdempotencyKey(req.headers['idempotency-key']);
+    if (!idem.valid) {
+      return res.status(400).json({ error: 'Invalid Idempotency-Key header (8-128 safe characters)', code: 'INVALID_IDEMPOTENCY_KEY' });
+    }
     const parsed = tourSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors });
     }
-    const id = await nextCounter('tours');
-    const doc = {
-      id,
+    const dateCheck = validatePreferredDate(parsed.data.preferred_date);
+    if (!dateCheck.ok) {
+      return res.status(400).json({ error: dateCheck.reason, code: 'INVALID_DATE' });
+    }
+    const timeCheck = validatePreferredTime(parsed.data.preferred_time);
+    if (!timeCheck.ok) {
+      return res.status(400).json({ error: timeCheck.reason, code: 'INVALID_TIME' });
+    }
+    const unitCode = parsed.data.unit_code.toUpperCase();
+    const projectSlug = parsed.data.project_slug.toLowerCase();
+    if (projectSlug) {
+      const projSnap = await db.collection('projects').doc(projectSlug).get();
+      if (!projSnap.exists) {
+        return res.status(400).json({ error: 'Referenced project_slug does not exist', code: 'INVALID_PROJECT_REF' });
+      }
+    }
+    if (unitCode) {
+      const unitSnap = await db.collection('units').doc(unitCode).get();
+      if (!unitSnap.exists) {
+        return res.status(400).json({ error: 'Referenced unit_code does not exist', code: 'INVALID_UNIT_REF' });
+      }
+    }
+    const normalizedPayload = {
       ...parsed.data,
-      status: 'pending',
-      created_at: new Date().toISOString(),
+      project_slug: projectSlug,
+      unit_code: unitCode,
+      preferred_time: timeCheck.normalized,
     };
-    await db.collection('tour_requests').doc(String(id)).set(doc);
-    res.status(201).json({ id, status: 'pending' });
+    const result = await createWithIdempotency({
+      db,
+      collectionName: 'tour_requests',
+      counterKey: 'tours',
+      scope: 'tour',
+      idempotencyKey: idem.key,
+      payload: normalizedPayload,
+      buildDocument: (id, createdAt) => ({
+        id,
+        ...normalizedPayload,
+        status: 'pending',
+        timezone: TOUR_TIMEZONE,
+        created_at: createdAt,
+        request_id: req.requestId,
+      }),
+      buildResponse: (id) => ({
+        id,
+        status: 'pending',
+        receipt_status: 'received_pending_review',
+        timezone: TOUR_TIMEZONE,
+        request_id: req.requestId,
+      }),
+    });
+    res.status(result.httpStatus).json(result.body);
   })
 );
 
@@ -354,7 +467,6 @@ app.get(
   '/api/admin/overview',
   requireAdmin,
   asyncHandler(async (_req, res) => {
-    await ensureSeeded();
     const [projectsSnap, unitsSnap, inquiriesSnap, toursSnap] = await Promise.all([
       db.collection('projects').get(),
       db.collection('units').get(),
@@ -417,7 +529,6 @@ app.post(
   '/api/admin/units',
   requireAdmin,
   asyncHandler(async (req, res) => {
-    await ensureSeeded();
     const parsed = adminUnitCreateSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid unit payload', details: parsed.error.flatten().fieldErrors });
     const d = parsed.data;
@@ -459,6 +570,7 @@ app.post(
       model_zone: 'custom-unit',
     };
     await db.collection('units').doc(code).set(unitDoc);
+    console.info(JSON.stringify(redactForLog({ event: 'admin_unit_created', requestId: req.requestId, unitId: id, code, actorUid: req.admin.uid })));
     res.status(201).json(unitDoc);
   })
 );
@@ -472,6 +584,7 @@ app.delete(
     const snap = await db.collection('units').where('id', '==', id).limit(1).get();
     if (snap.empty) return res.status(404).json({ error: 'Unit not found' });
     await snap.docs[0].ref.delete();
+    console.info(JSON.stringify(redactForLog({ event: 'admin_unit_deleted', requestId: req.requestId, unitId: id, actorUid: req.admin.uid })));
     res.json({ ok: true });
   })
 );
@@ -479,10 +592,16 @@ app.delete(
 app.get(
   '/api/admin/inquiries',
   requireAdmin,
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
     const snap = await db.collection('inquiries').get();
-    const rows = snap.docs.map((d) => d.data()).sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
-    res.json(rows);
+    const page = paginateDescById(
+      snap.docs.map((d) => d.data()),
+      { limit: req.query.limit, cursor: req.query.cursor }
+    );
+    if (req.query.paginated === '1' || req.query.cursor) {
+      return res.json(page);
+    }
+    res.json(page.items);
   })
 );
 
@@ -490,12 +609,15 @@ app.patch(
   '/api/admin/inquiries/:id',
   requireAdmin,
   asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Invalid id' });
     const status = z.enum(['new', 'contacted', 'archived']).safeParse(req.body?.status);
     if (!status.success) return res.status(400).json({ error: 'Invalid status' });
-    const ref = db.collection('inquiries').doc(String(Number(req.params.id)));
+    const ref = db.collection('inquiries').doc(String(id));
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'Inquiry not found' });
     await ref.update({ status: status.data });
+    console.info(JSON.stringify(redactForLog({ event: 'admin_inquiry_status', requestId: req.requestId, inquiryId: id, status: status.data, actorUid: req.admin.uid })));
     res.json({ ok: true });
   })
 );
@@ -503,10 +625,16 @@ app.patch(
 app.get(
   '/api/admin/tours',
   requireAdmin,
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
     const snap = await db.collection('tour_requests').get();
-    const rows = snap.docs.map((d) => d.data()).sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
-    res.json(rows);
+    const page = paginateDescById(
+      snap.docs.map((d) => d.data()),
+      { limit: req.query.limit, cursor: req.query.cursor }
+    );
+    if (req.query.paginated === '1' || req.query.cursor) {
+      return res.json(page);
+    }
+    res.json(page.items);
   })
 );
 
@@ -514,12 +642,15 @@ app.patch(
   '/api/admin/tours/:id',
   requireAdmin,
   asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Invalid id' });
     const status = z.enum(['pending', 'confirmed', 'completed', 'cancelled']).safeParse(req.body?.status);
     if (!status.success) return res.status(400).json({ error: 'Invalid status' });
-    const ref = db.collection('tour_requests').doc(String(Number(req.params.id)));
+    const ref = db.collection('tour_requests').doc(String(id));
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'Tour request not found' });
     await ref.update({ status: status.data });
+    console.info(JSON.stringify(redactForLog({ event: 'admin_tour_status', requestId: req.requestId, tourId: id, status: status.data, actorUid: req.admin.uid })));
     res.json({ ok: true });
   })
 );
@@ -546,6 +677,7 @@ app.patch(
         },
         { merge: true }
       );
+    console.info(JSON.stringify(redactForLog({ event: 'admin_content_updated', requestId: req.requestId, key, actorUid: req.admin.uid })));
     res.json({ ok: true });
   })
 );
@@ -575,11 +707,12 @@ if (fs.existsSync(DIST)) {
   });
 }
 
-app.use((err, _req, res, _next) => {
-  console.error('Server error:', err?.message || err);
-  res.status(500).json({ error: 'Internal server error' });
+app.use((err, req, res, _next) => {
+  console.error(JSON.stringify(redactForLog({ event: 'server_error', requestId: req?.requestId, path: req?.path, message: err?.message || String(err) })));
+  res.status(500).json({ error: 'Internal server error', request_id: req?.requestId });
 });
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`MAQAM Cloud server running on port ${PORT} (project: ${PROJECT_ID}, db: ${DATABASE_ID})`);
 });
+

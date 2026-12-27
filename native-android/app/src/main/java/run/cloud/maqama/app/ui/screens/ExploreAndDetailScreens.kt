@@ -526,12 +526,13 @@ fun UnitDetailScreen(
                         ) { out ->
                             submitting = false
                             submitStatus = when (out) {
-                                is SubmitOutcome.Confirmed -> tr(lang, "تم تأكيد الاستفسار من الخادم برقم #${out.serverId}.", "Server confirmed inquiry #${out.serverId}.")
-                                SubmitOutcome.QueuedOffline -> tr(lang, "حُفظ الطلب محلياً وسيُرسل تلقائياً عند عودة الاتصال.", "Saved offline — will sync automatically when reconnected.")
-                                SubmitOutcome.DuplicatePrevented -> tr(lang, "تم منع التكرار: هذا الطلب محفوظ مسبقاً.", "Duplicate prevented: this inquiry was already queued/sent.")
+                                is SubmitOutcome.Received -> tr(lang, "استلم الخادم الاستفسار برقم #${out.serverId} (قيد المراجعة).", "Server received inquiry #${out.serverId} (pending review).")
+                                is SubmitOutcome.QueuedOffline -> tr(lang, "حُفظ الطلب محلياً وسيُرسل تلقائياً عند عودة الاتصال.", "Saved offline — will sync automatically when reconnected.")
+                                is SubmitOutcome.NeedsCorrection -> tr(lang, out.messageAr, out.messageEn)
+                                SubmitOutcome.DuplicatePrevented -> tr(lang, "جاري إرسال نفس الطلب بالفعل.", "This submission is already in flight.")
                                 is SubmitOutcome.Failed -> tr(lang, out.messageAr, out.messageEn)
                             }
-                            if (out is SubmitOutcome.Confirmed || out is SubmitOutcome.QueuedOffline) {
+                            if (out is SubmitOutcome.Received || out is SubmitOutcome.QueuedOffline) {
                                 fullName = ""; email = ""; phone = ""; message = ""
                             }
                         }

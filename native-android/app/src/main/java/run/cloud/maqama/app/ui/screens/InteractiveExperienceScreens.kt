@@ -159,13 +159,31 @@ fun Masterplan3DScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
+                    var filamentState by remember { mutableStateOf(run.cloud.maqama.app.ui.components.FilamentViewerState.LOADING) }
                     FilamentMaquetteView(
                         lightMode = lightMode,
                         explode = explode,
                         selectedZone = selectedZone,
                         resetSignal = resetSignal,
+                        onStateChange = { filamentState = it },
                         onFallbackNeeded = { useAerialFallback = true }
                     )
+                    if (filamentState == run.cloud.maqama.app.ui.components.FilamentViewerState.LOADING ||
+                        filamentState == run.cloud.maqama.app.ui.components.FilamentViewerState.READY) {
+                        Surface(
+                            color = MaqamColors.Obsidian.copy(alpha = 0.72f),
+                            border = BorderStroke(1.dp, MaqamColors.LineStrong),
+                            shape = RoundedCornerShape(2.dp),
+                            modifier = Modifier.align(Alignment.Center)
+                        ) {
+                            Text(
+                                text = tr(lang, "جارٍ تجهيز المشهد ثلاثي الأبعاد...", "Preparing 3D scene..."),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaqamColors.Champagne,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                 }
 
                 // Bottom micro hint gradient

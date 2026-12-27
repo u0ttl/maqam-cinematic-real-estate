@@ -113,4 +113,18 @@ class MaqamLogicUnitTest {
         assertEquals("5.1.0", BuildConfig.VERSION_NAME)
         assertTrue(BuildConfig.API_BASE_URL.startsWith("https://"))
     }
+
+    @Test
+    fun classifyHttpCode_separatesReceivedRetryAndCorrection() {
+        assertEquals(run.cloud.maqama.app.data.repository.RetryDisposition.RECEIVED, run.cloud.maqama.app.data.repository.classifyHttpCode(200))
+        assertEquals(run.cloud.maqama.app.data.repository.RetryDisposition.RECEIVED, run.cloud.maqama.app.data.repository.classifyHttpCode(201))
+        assertEquals(run.cloud.maqama.app.data.repository.RetryDisposition.NEEDS_CORRECTION, run.cloud.maqama.app.data.repository.classifyHttpCode(400))
+        assertEquals(run.cloud.maqama.app.data.repository.RetryDisposition.NEEDS_CORRECTION, run.cloud.maqama.app.data.repository.classifyHttpCode(409))
+        assertEquals(run.cloud.maqama.app.data.repository.RetryDisposition.NEEDS_CORRECTION, run.cloud.maqama.app.data.repository.classifyHttpCode(422))
+        assertEquals(run.cloud.maqama.app.data.repository.RetryDisposition.RETRY_WITH_BACKOFF, run.cloud.maqama.app.data.repository.classifyHttpCode(408))
+        assertEquals(run.cloud.maqama.app.data.repository.RetryDisposition.RETRY_WITH_BACKOFF, run.cloud.maqama.app.data.repository.classifyHttpCode(429))
+        assertEquals(run.cloud.maqama.app.data.repository.RetryDisposition.RETRY_WITH_BACKOFF, run.cloud.maqama.app.data.repository.classifyHttpCode(500))
+        assertEquals(run.cloud.maqama.app.data.repository.RetryDisposition.RETRY_WITH_BACKOFF, run.cloud.maqama.app.data.repository.classifyHttpCode(503))
+    }
 }
+

@@ -102,15 +102,13 @@ with sync_playwright() as p:
     avail_cards = page.locator('.unit-card').count()
     results['checks'].append({'label': 'units-filter-available', 'ok': avail_cards > 0 and avail_cards < 9, 'detail': f'{avail_cards} cards'})
 
-    # Test Admin Login flow
+    # Verify /admin renders Firebase Google Auth gate (obsolete local password flow removed)
     page.goto(BASE + '/admin', wait_until='networkidle')
-    page.fill('#adm-user', 'admin')
-    page.fill('#adm-pass', 'MaqamStudio2026!')
-    page.click('#btn-admin-login')
-    page.wait_for_timeout(800)
+    page.wait_for_timeout(600)
     page.screenshot(path=f'{OUT}/admin_cms_1440.png')
-    adm_ok = 'لوحة إدارة' in page.content() or 'MAQAM Management' in page.content()
-    results['checks'].append({'label': 'admin-login', 'ok': adm_ok, 'detail': 'authenticated'})
+    body_txt = page.inner_text('body')
+    adm_gate_ok = ('Google' in body_txt) or ('تسجيل الدخول' in body_txt) or ('Sign in' in body_txt)
+    results['checks'].append({'label': 'admin-google-auth-gate', 'ok': adm_gate_ok, 'detail': 'auth gate rendered without legacy password'})
 
     ctx.close()
 
@@ -137,4 +135,13 @@ with open('/home/antigravity/cinematic-real-estate/reports/playwright_audit.json
     json.dump(results, f, indent=2, ensure_ascii=False)
 
 print(json.dumps(results, indent=2, ensure_ascii=False))
-sys.exit(0 if not results['page_errors'] and not results['overflow_issues'] else 1)
+failed_checks = [c for c in results['checks'] if not c.get('ok')]
+ok = (
+    not failed_checks
+    and not results['console_errors']
+    and not results['page_errors']
+    and not results['broken_images']
+    and not results['overflow_issues']
+)
+sys.exit(0 if ok else 1)
+

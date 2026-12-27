@@ -1,13 +1,13 @@
-name: CI Build Check
+name: CI Quality Gates
 
 on:
   push:
-    branches: [main, "v4/**"]
+    branches: [main, "feat/**", "v4/**"]
   pull_request:
     branches: [main]
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,4 +16,15 @@ jobs:
           node-version: "22"
           cache: "npm"
       - run: npm ci
-      - run: npm run build
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Server syntax checks
+        run: |
+          node --check server/index.mjs
+          node --check server/firestore.mjs
+          node --check server/lib/domain.mjs
+          node --check scripts/seed_firestore.mjs
+      - name: Server idempotency, validation & pagination tests
+        run: node --test tests/server/domain.test.mjs
+      - name: Production web build
+        run: npm run build

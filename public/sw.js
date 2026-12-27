@@ -6,7 +6,7 @@
  *  - Stale-While-Revalidate for same-origin static assets (JS, CSS, WebP, PNG, WOFF2, SVG).
  *  - Never intercept /api/*, Firebase Auth, cross-origin requests, or streamed MP4 video.
  */
-const CACHE_NAME = 'maqam-pwa-v4';
+const CACHE_NAME = 'maqam-pwa-v5';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -23,28 +23,32 @@ const APP_SHELL = [
 
 async function precacheAppShellWithBundles() {
   const cache = await caches.open(CACHE_NAME);
-  await Promise.allSettled(APP_SHELL.map((u) => cache.add(u)));
-  try {
-    const res = await fetch('/index.html', { cache: 'no-store' });
-    if (res && res.ok) {
-      const html = await res.clone().text();
-      await cache.put('/index.html', res);
-      // Extract all hashed Vite module scripts, modulepreloads, and stylesheets
-      const refs = new Set();
-      const re = /(?:src|href)=["'](\/assets\/[^"']+\.(?:js|css))["']/g;
-      let match;
-      while ((match = re.exec(html)) !== null) {
-        refs.add(match[1]);
-      }
-      await Promise.allSettled(
-        Array.from(refs).map(async (u) => {
-          const r = await fetch(u, { cache: 'no-store' });
-          if (r && r.ok) await cache.put(u, r);
-        })
-      );
-    }
-  } catch {
-    // Non-fatal: runtime fetch handler will cache as visited
+  // Pre-cache secondary shell assets best-effort
+  await Promise.allSettled(APP_SHELL.filter((u) => u !== '/index.html' && u !== '/').map((u) => cache.add(u)));
+  // Core HTML shell and its direct entry JS/CSS bundles MUST succeed for reliable offline install
+  const res = await fetch('/index.html', { cache: 'no-store' });
+  if (!res || !res.ok) {
+    throw new Error('Core index.html precache failed');
+  }
+  const html = await res.clone().text();
+  await cache.put('/index.html', res.clone());
+  await cache.put('/', res);
+  const refs = new Set();
+  const re = /(?:src|href)=["'](\/assets\/[^"']+\.(?:js|css))["']/g;
+  let match;
+  while ((match = re.exec(html)) !== null) {
+    refs.add(match[1]);
+  }
+  const results = await Promise.allSettled(
+    Array.from(refs).map(async (u) => {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (!r || !r.ok) throw new Error(`Failed bundle ${u}`);
+      await cache.put(u, r);
+    })
+  );
+  const failed = results.filter((x) => x.status === 'rejected');
+  if (failed.length > 0 && refs.size > 0) {
+    throw new Error(`Core bundle precache incomplete (${failed.length}/${refs.size} failed)`);
   }
 }
 

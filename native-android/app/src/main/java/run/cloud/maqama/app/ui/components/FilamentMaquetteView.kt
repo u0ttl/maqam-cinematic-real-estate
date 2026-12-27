@@ -133,6 +133,13 @@ private fun readAssetBuffer(context: Context, assetPath: String): ByteBuffer {
     return buffer
 }
 
+enum class FilamentViewerState {
+    LOADING,
+    READY,
+    FIRST_FRAME,
+    FAILED
+}
+
 private fun isSoftwareEmulator(): Boolean {
     val fp = android.os.Build.FINGERPRINT.lowercase()
     val hw = android.os.Build.HARDWARE.lowercase()
@@ -159,6 +166,7 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
     var modelLoaded: Boolean = false
     var framesRendered: Int = 0
     var renderErrorLogged: Boolean = false
+    var destroyed: Boolean = false
 
     init {
         FilamentBootstrap.ensureInit()
@@ -339,10 +347,14 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
     }
 
     fun destroy() {
+        if (destroyed) return
+        destroyed = true
         runCatching {
             val engine = modelViewer.engine
             currentIbl?.let { engine.destroyIndirectLight(it) }
+            currentIbl = null
             currentSkybox?.let { engine.destroySkybox(it) }
+            currentSkybox = null
             modelViewer.destroyModel()
         }
     }
@@ -351,6 +363,7 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
 /**
  * Real Google Filament PBR 3D viewer rendering the custom Blender GLB (`assets/models/maqam-estate.glb`).
  * Uses TextureView with adaptive quality (full 60Hz PBR+shadows+FXAA on hardware GPUs, throttled safe profile on software emulators).
+ * Separates LOADING / READY / FIRST_FRAME / FAILED states and stops Choreographer cleanly on pause/stop/dispose/error.
  */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
@@ -360,6 +373,7 @@ fun FilamentMaquetteView(
     selectedZone: String,
     resetSignal: Int,
     modifier: Modifier = Modifier,
+    onStateChange: (FilamentViewerState) -> Unit = {},
     onFallbackNeeded: () -> Unit = {}
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -368,29 +382,45 @@ fun FilamentMaquetteView(
     val frameCallback = remember {
         object : Choreographer.FrameCallback {
             var active = true
+            var consecutiveErrors = 0
             override fun doFrame(frameTimeNanos: Long) {
                 if (!active) return
                 val ctrl = controllerHolder[0]
                 var delayMs = 0L
-                if (ctrl != null && ctrl.modelLoaded && ctrl.textureView.isAvailable) {
+                if (ctrl != null && ctrl.modelLoaded && !ctrl.destroyed && ctrl.textureView.isAvailable) {
                     val t0 = System.nanoTime()
-                    runCatching {
+                    val ok = runCatching {
                         ctrl.modelViewer.render(frameTimeNanos)
                         ctrl.framesRendered++
-                        if (ctrl.framesRendered == 1 || ctrl.framesRendered == 10 || ctrl.framesRendered == 30) {
+                        if (ctrl.framesRendered == 1) {
+                            Log.i(TAG, "Rendered frame #1 size=${ctrl.textureView.width}x${ctrl.textureView.height}")
+                            onStateChange(FilamentViewerState.FIRST_FRAME)
+                        } else if (ctrl.framesRendered == 10 || ctrl.framesRendered == 30) {
                             Log.i(TAG, "Rendered frame #${ctrl.framesRendered} size=${ctrl.textureView.width}x${ctrl.textureView.height}")
                         }
                     }.onFailure { err ->
+                        consecutiveErrors++
                         if (!ctrl.renderErrorLogged) {
                             ctrl.renderErrorLogged = true
                             Log.e(TAG, "Filament render() failed", err)
                         }
+                    }.isSuccess
+                    if (ok) {
+                        consecutiveErrors = 0
+                    } else if (consecutiveErrors >= 3) {
+                        active = false
+                        Choreographer.getInstance().removeFrameCallback(this)
+                        onStateChange(FilamentViewerState.FAILED)
+                        onFallbackNeeded()
+                        return
                     }
                     val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
                     delayMs = if (ctrl.softwareMode) 280L else if (elapsedMs > 45L) 32L else 0L
                 } else if (ctrl?.softwareMode == true) {
                     delayMs = 150L
                 }
+                if (!active) return
+                Choreographer.getInstance().removeFrameCallback(this)
                 if (delayMs > 0L) {
                     Choreographer.getInstance().postFrameCallbackDelayed(this, delayMs)
                 } else {
@@ -405,9 +435,10 @@ fun FilamentMaquetteView(
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
                     frameCallback.active = true
+                    Choreographer.getInstance().removeFrameCallback(frameCallback)
                     Choreographer.getInstance().postFrameCallback(frameCallback)
                 }
-                Lifecycle.Event.ON_PAUSE -> {
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
                     frameCallback.active = false
                     Choreographer.getInstance().removeFrameCallback(frameCallback)
                 }
@@ -415,6 +446,7 @@ fun FilamentMaquetteView(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
+        Choreographer.getInstance().removeFrameCallback(frameCallback)
         Choreographer.getInstance().postFrameCallback(frameCallback)
         onDispose {
             frameCallback.active = false
@@ -431,15 +463,20 @@ fun FilamentMaquetteView(
 
     AndroidView(
         factory = { ctx ->
+            onStateChange(FilamentViewerState.LOADING)
             TextureView(ctx).apply {
                 isOpaque = true
                 val ctrl = MaqamFilamentController(ctx, this)
                 controllerHolder[0] = ctrl
                 if (ctrl.loadError != null) {
+                    frameCallback.active = false
+                    Choreographer.getInstance().removeFrameCallback(frameCallback)
+                    onStateChange(FilamentViewerState.FAILED)
                     onFallbackNeeded()
                 } else {
                     ctrl.applyLighting(lightMode)
                     ctrl.applyExplode(explode)
+                    onStateChange(FilamentViewerState.READY)
                 }
                 setOnTouchListener { v, event ->
                     when (event.actionMasked) {
@@ -454,3 +491,4 @@ fun FilamentMaquetteView(
         modifier = modifier.fillMaxSize()
     )
 }
+

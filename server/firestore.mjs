@@ -19,6 +19,7 @@ const rawConfig = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
 export const PROJECT_ID = rawConfig.projectId;
 export const DATABASE_ID = rawConfig.firestoreDatabaseId;
 export const ADMIN_EMAIL = (process.env.MAQAM_ADMIN_EMAIL || 'alfotaih2005@gmail.com').toLowerCase();
+export const SCHEMA_VERSION = '2026.12.1';
 
 const app =
   getApps().length > 0
@@ -31,46 +32,96 @@ const app =
 export const db = getFirestore(app, DATABASE_ID);
 export const adminAuth = getAuth(app);
 
-let seedPromise = null;
+/**
+ * Explicit, versioned, idempotent catalog seed & metadata initialization.
+ * NEVER called from GET/POST request handlers, and NEVER resets existing inquiry/tour counters
+ * or overwrites existing user submissions/units.
+ */
+export async function runExplicitSeed({ database = db, targetVersion = SCHEMA_VERSION } = {}) {
+  const migrationRef = database.collection('meta').doc('schema');
+  const migrationSnap = await migrationRef.get();
+  const existingVersion = migrationSnap.exists ? migrationSnap.data()?.version : null;
 
-export async function ensureSeeded() {
-  if (seedPromise) return seedPromise;
-  seedPromise = (async () => {
-    try {
-      const snap = await db.collection('projects').limit(1).get();
-      if (!snap.empty) return true;
+  const batch = database.batch();
+  let seededDocs = 0;
 
-      const batch = db.batch();
-      for (const p of PROJECTS_SEED) {
-        batch.set(db.collection('projects').doc(p.slug), p);
-      }
-      for (const u of UNITS_SEED) {
-        batch.set(db.collection('units').doc(u.code), u);
-      }
-      for (const a of AMENITIES_SEED) {
-        batch.set(db.collection('amenities').doc(a.slug), a);
-      }
-      for (const m of MATERIALS_SEED) {
-        batch.set(db.collection('materials').doc(m.slug), m);
-      }
-      const now = new Date().toISOString();
-      for (const c of SITE_CONTENT_SEED) {
-        batch.set(db.collection('site_content').doc(c.key), { ...c, updated_at: now });
-      }
-      batch.set(db.collection('meta').doc('counters'), {
-        units: UNITS_SEED.length,
-        inquiries: 0,
-        tours: 0,
-      });
-      await batch.commit();
-      console.log(`Seeded Firestore database ${DATABASE_ID} on project ${PROJECT_ID}`);
-      return true;
-    } catch (err) {
-      seedPromise = null;
-      throw err;
+  // Insert-only for catalog documents (skip if already present)
+  for (const p of PROJECTS_SEED) {
+    const ref = database.collection('projects').doc(p.slug);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      batch.set(ref, p);
+      seededDocs++;
     }
-  })();
-  return seedPromise;
+  }
+  for (const u of UNITS_SEED) {
+    const ref = database.collection('units').doc(u.code);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      batch.set(ref, u);
+      seededDocs++;
+    }
+  }
+  for (const a of AMENITIES_SEED) {
+    const ref = database.collection('amenities').doc(a.slug);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      batch.set(ref, a);
+      seededDocs++;
+    }
+  }
+  for (const m of MATERIALS_SEED) {
+    const ref = database.collection('materials').doc(m.slug);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      batch.set(ref, m);
+      seededDocs++;
+    }
+  }
+  const now = new Date().toISOString();
+  for (const c of SITE_CONTENT_SEED) {
+    const ref = database.collection('site_content').doc(c.key);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      batch.set(ref, { ...c, updated_at: now });
+      seededDocs++;
+    }
+  }
+
+  // Never reset existing inquiries/tours counters!
+  const countersRef = database.collection('meta').doc('counters');
+  const countersSnap = await countersRef.get();
+  if (!countersSnap.exists) {
+    batch.set(countersRef, {
+      units: UNITS_SEED.length,
+      inquiries: 0,
+      tours: 0,
+    });
+  } else {
+    const c = countersSnap.data() || {};
+    batch.set(
+      countersRef,
+      {
+        units: Math.max(Number(c.units || 0), UNITS_SEED.length),
+        inquiries: Number(c.inquiries || 0),
+        tours: Number(c.tours || 0),
+      },
+      { merge: true }
+    );
+  }
+
+  batch.set(
+    migrationRef,
+    {
+      version: targetVersion,
+      previousVersion: existingVersion,
+      updatedAt: now,
+    },
+    { merge: true }
+  );
+
+  await batch.commit();
+  return { ok: true, version: targetVersion, seededDocs };
 }
 
 export async function nextCounter(counterKey) {

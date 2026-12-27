@@ -10,11 +10,14 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.google.gson.Gson
+import retrofit2.HttpException
 import run.cloud.maqama.app.data.local.MaqamDatabase
 import run.cloud.maqama.app.data.local.NotificationEntity
 import run.cloud.maqama.app.data.remote.InquiryRequestDto
 import run.cloud.maqama.app.data.remote.NetworkClient
 import run.cloud.maqama.app.data.remote.TourRequestDto
+import run.cloud.maqama.app.data.repository.RetryDisposition
+import run.cloud.maqama.app.data.repository.classifyHttpCode
 import java.util.concurrent.TimeUnit
 
 class PendingSyncWorker(
@@ -30,50 +33,75 @@ class PendingSyncWorker(
 
         var anyRetry = false
         for (req in pending) {
+            val nextAttempts = req.attempts + 1
+            if (nextAttempts > MAX_ATTEMPTS) {
+                dao.updateOutboxState(req.localId, "needs_correction", req.attempts, "Max retries exceeded", System.currentTimeMillis())
+                continue
+            }
             try {
+                dao.updateOutboxState(req.localId, "sending", nextAttempts, "", System.currentTimeMillis())
                 if (req.kind == "inquiry") {
                     val dto = gson.fromJson(req.payloadJson, InquiryRequestDto::class.java)
-                    val res = NetworkClient.api.submitInquiry(dto)
-                    dao.updatePendingStatus(req.localId, "synced")
+                    val res = NetworkClient.api.submitInquiry(dto, req.idempotencyKey)
+                    dao.markOutboxReceived(
+                        id = req.localId,
+                        status = "received",
+                        serverId = res.id,
+                        summaryAr = "تم استلام الاستفسار المحفوظ #${res.id}",
+                        summaryEn = "Queued inquiry received #${res.id}",
+                        nowMs = System.currentTimeMillis()
+                    )
                     dao.insertNotification(
                         NotificationEntity(
                             titleAr = "تم إرسال الاستفسار المحفوظ",
-                            titleEn = "Queued inquiry confirmed",
-                            bodyAr = "تم تأكيد وصول طلبك من الخادم (#${res.id}).",
-                            bodyEn = "Server confirmed receipt of your inquiry (#${res.id}).",
+                            titleEn = "Queued inquiry received",
+                            bodyAr = "استلم الخادم طلبك برقم #${res.id} (قيد المراجعة).",
+                            bodyEn = "Server received your inquiry (#${res.id}, pending review).",
                             createdAtMs = System.currentTimeMillis()
                         )
                     )
                 } else if (req.kind == "tour") {
                     val dto = gson.fromJson(req.payloadJson, TourRequestDto::class.java)
-                    val res = NetworkClient.api.submitTour(dto)
-                    dao.updatePendingStatus(req.localId, "synced")
+                    val res = NetworkClient.api.submitTour(dto, req.idempotencyKey)
+                    dao.markOutboxReceived(
+                        id = req.localId,
+                        status = "received",
+                        serverId = res.id,
+                        summaryAr = "تم استلام طلب الجولة المحفوظ #${res.id} (قيد المراجعة)",
+                        summaryEn = "Queued tour received #${res.id} (pending review)",
+                        nowMs = System.currentTimeMillis()
+                    )
                     dao.insertNotification(
                         NotificationEntity(
-                            titleAr = "تم تأكيد حجز الجولة المحفوظ",
-                            titleEn = "Queued tour booking confirmed",
-                            bodyAr = "تم تأكيد طلب جولتك من الخادم (#${res.id}).",
-                            bodyEn = "Server confirmed receipt of your tour request (#${res.id}).",
+                            titleAr = "تم إرسال طلب الجولة المحفوظ",
+                            titleEn = "Queued tour request received",
+                            bodyAr = "استلم الخادم طلب جولتك برقم #${res.id} وهو قيد المراجعة.",
+                            bodyEn = "Server received your tour request (#${res.id}, pending review).",
                             createdAtMs = System.currentTimeMillis()
                         )
                     )
                 }
-            } catch (e: retrofit2.HttpException) {
-                if (e.code() in 400..499 && e.code() != 408 && e.code() != 429) {
-                    dao.updatePendingStatus(req.localId, "failed")
-                    dao.insertNotification(
-                        NotificationEntity(
-                            titleAr = "تعذر إرسال طلب محفوظ",
-                            titleEn = "Queued request rejected",
-                            bodyAr = "رفض الخادم البيانات (HTTP ${e.code()}). يرجى مراجعة الطلب وإعادة المحاولة.",
-                            bodyEn = "Server rejected payload (HTTP ${e.code()}). Please review and resubmit.",
-                            createdAtMs = System.currentTimeMillis()
+            } catch (e: HttpException) {
+                when (classifyHttpCode(e.code())) {
+                    RetryDisposition.NEEDS_CORRECTION -> {
+                        dao.updateOutboxState(req.localId, "needs_correction", nextAttempts, "HTTP ${e.code()}", System.currentTimeMillis())
+                        dao.insertNotification(
+                            NotificationEntity(
+                                titleAr = "طلب محفوظ يحتاج تصحيحاً",
+                                titleEn = "Queued request needs correction",
+                                bodyAr = "رفض الخادم البيانات (HTTP ${e.code()}). يمكنك تعديل الطلب وإرساله مجدداً.",
+                                bodyEn = "Server rejected payload (HTTP ${e.code()}). Please edit and resubmit.",
+                                createdAtMs = System.currentTimeMillis()
+                            )
                         )
-                    )
-                } else {
-                    anyRetry = true
+                    }
+                    else -> {
+                        dao.updateOutboxState(req.localId, "saved_local", nextAttempts, "HTTP ${e.code()}", System.currentTimeMillis())
+                        anyRetry = true
+                    }
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                dao.updateOutboxState(req.localId, "saved_local", nextAttempts, e.javaClass.simpleName, System.currentTimeMillis())
                 anyRetry = true
             }
         }
@@ -82,6 +110,7 @@ class PendingSyncWorker(
 
     companion object {
         private const val UNIQUE_NAME = "maqam_pending_sync"
+        const val MAX_ATTEMPTS = 6
 
         fun enqueue(context: Context) {
             val constraints = Constraints.Builder()
