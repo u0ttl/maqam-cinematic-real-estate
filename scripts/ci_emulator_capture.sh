@@ -4,38 +4,22 @@ set -euo pipefail
 mkdir -p emulator-evidence
 
 dismiss_anr() {
-  if adb shell uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1; then
-    if adb shell grep -q "isn't responding" /data/local/tmp/ui.xml 2>/dev/null; then
-      echo "Dismissing system ANR dialog..."
-      WAIT_XY=$(adb shell cat /data/local/tmp/ui.xml | python3 -c "
-import sys, re, xml.etree.ElementTree as ET
-raw = sys.stdin.read()
-try:
-    root = ET.fromstring(raw)
-    for n in root.iter('node'):
-        txt = n.attrib.get('text', '')
-        if txt in ('Close app', 'Wait'):
-            m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.attrib.get('bounds', ''))
-            if m:
-                x1, y1, x2, y2 = map(int, m.groups())
-                print(f'{(x1+x2)//2} {(y1+y2)//2}')
-                break
-except Exception:
-    pass
-" 2>/dev/null || true)
-      if [ -n "$WAIT_XY" ]; then
-        echo "Tapping ANR button at $WAIT_XY"
-        adb shell input tap $WAIT_XY
-        sleep 2
-      else
-        adb shell input tap 540 1365
-        sleep 2
-      fi
+  for _ in 1 2 3; do
+    if adb shell dumpsys window 2>/dev/null | grep -q "Application Not Responding"; then
+      echo "ANR dialog detected! Closing stuck system dialog at (400, 1231)..."
+      adb shell input tap 400 1231
+      sleep 2
+    else
+      break
     fi
-  fi
+  done
 }
 
-sleep 8
+adb shell settings put global anr_show_background 0 || true
+adb shell settings put global window_animation_scale 0.0 || true
+adb shell settings put global transition_animation_scale 0.0 || true
+adb shell settings put global animator_duration_scale 0.0 || true
+sleep 6
 dismiss_anr
 
 adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
@@ -43,6 +27,7 @@ adb logcat -c
 adb shell am start -W -n run.cloud.maqama.app/.MainActivity
 sleep 6
 dismiss_anr
+echo "=== FOCUS CHECK ==="
 adb shell dumpsys window | grep -E "mCurrentFocus" || true
 
 # 1. Onboarding
