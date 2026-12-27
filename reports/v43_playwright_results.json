@@ -1,0 +1,30 @@
+{
+  "desktop_download": {
+    "has_v43": true,
+    "has_real_size": true,
+    "has_sha_prefix": true,
+    "has_v42_rollback": true,
+    "has_qr": true,
+    "no_fake_store_buttons": true,
+    "overflow_x": false
+  },
+  "update_prompt_visible": false,
+  "unit_share_btn": true,
+  "privacy_mentions_firestore": true,
+  "desktop_errors": [],
+  "android_ua": {
+    "detected_android": true,
+    "apk_btn_visible": true,
+    "overflow_x": false
+  },
+  "iphone_ua": {
+    "detected_iphone": true,
+    "no_apk_btn_on_ios": true,
+    "safari_guide_visible": true
+  },
+  "offline_reopen": {
+    "sw_active": true,
+    "download_rendered_offline": false,
+    "offline_banner_visible": false
+  }
+}

@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, LogOut, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import { api } from '../api';
 import { POPUP_FALLBACK_CODES, getStandaloneSignInUrl } from '../lib/firebase';
+import { openExternalUrl } from '../lib/nativeActions';
 import type { InquiryRecord, Project, TourRequestRecord, Unit } from '../types';
 import { useApp } from '../context/AppContext';
 
@@ -232,15 +234,35 @@ export const AdminPage: React.FC = () => {
             {!user && authErr && <div className="alert-error">{authErr}</div>}
 
             <div className="stack-xs">
-              <button
-                type="button"
-                className="btn btn-primary"
-                id="btn-admin-google-login"
-                onClick={handleGoogleSignIn}
-                disabled={signingIn}
-              >
-                {signingIn ? t('جاري تسجيل الدخول...', 'Signing in...') : t('تسجيل الدخول عبر Google', 'Sign In with Google')}
-              </button>
+              {Capacitor.isNativePlatform() ? (
+                <>
+                  <p className="muted" style={{ fontSize: '0.82rem', margin: 0, lineHeight: 1.65 }}>
+                    {t(
+                      'التزاماً بضوابط أمان Google، يتم تسجيل الدخول الإداري عبر متصفح النظام الخارجي الآمن وليس داخل إطار WebView.',
+                      'Per Google OAuth security guidelines, admin sign-in opens in your device’s secure external browser rather than inside WebView.'
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    id="btn-admin-open-browser"
+                    onClick={() => void openExternalUrl('https://maqama.cloud.run/admin')}
+                  >
+                    <ExternalLink size={15} />
+                    <span>{t('فتح لوحة الإدارة في المتصفح الآمن', 'Open Admin in Secure Browser')}</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  id="btn-admin-google-login"
+                  onClick={handleGoogleSignIn}
+                  disabled={signingIn}
+                >
+                  {signingIn ? t('جاري تسجيل الدخول...', 'Signing in...') : t('تسجيل الدخول عبر Google', 'Sign In with Google')}
+                </button>
+              )}
 
               {user && (
                 <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
@@ -249,7 +271,7 @@ export const AdminPage: React.FC = () => {
                 </button>
               )}
 
-              {(isEmbedded || showOpenInBrowser) && (
+              {!Capacitor.isNativePlatform() && (isEmbedded || showOpenInBrowser) && (
                 <a
                   href={standaloneUrl}
                   target="_blank"

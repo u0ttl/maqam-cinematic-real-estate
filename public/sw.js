@@ -1,11 +1,12 @@
-/* MAQAM PWA Service Worker — v1
+/* MAQAM PWA Service Worker — v3
  * Strategy:
- *  - Pre-cache core shell & icons on install.
- *  - Network-First for HTML navigations (always fresh deploys, offline fallback to cached shell).
+ *  - Pre-cache core shell, icons, QR code, AND parse index.html to pre-cache hashed JS/CSS chunks immediately on install
+ *    so reopening the app offline works even after a single visit.
+ *  - Network-First for HTML navigations and release.json (fresh deploys & true offline fallback).
  *  - Stale-While-Revalidate for same-origin static assets (JS, CSS, WebP, PNG, WOFF2, SVG).
- *  - Never intercept /api/*, Firebase Auth, Google APIs, cross-origin requests, or MP4 streaming.
+ *  - Never intercept /api/*, Firebase Auth, cross-origin requests, or streamed MP4 video.
  */
-const CACHE_NAME = 'maqam-pwa-v1';
+const CACHE_NAME = 'maqam-pwa-v3';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -16,18 +17,34 @@ const APP_SHELL = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/images/hero-golden-hour-800.webp',
+  '/images/download-qr.svg',
+  '/images/app-shots/shot-home.webp',
 ];
 
+async function precacheAppShellWithBundles() {
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.allSettled(APP_SHELL.map((u) => cache.add(u)));
+  try {
+    const res = await fetch('/index.html', { cache: 'no-store' });
+    if (res && res.ok) {
+      const html = await res.clone().text();
+      await cache.put('/index.html', res);
+      // Extract all hashed Vite module scripts, modulepreloads, and stylesheets
+      const refs = new Set();
+      const re = /(?:src|href)=["'](\/assets\/[^"']+\.(?:js|css))["']/g;
+      let match;
+      while ((match = re.exec(html)) !== null) {
+        refs.add(match[1]);
+      }
+      await Promise.allSettled(Array.from(refs).map((u) => cache.add(u)));
+    }
+  } catch {
+    // Non-fatal: runtime fetch handler will cache as visited
+  }
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .catch(() => {
-        // Ignore individual precache failures so install still succeeds
-      })
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(precacheAppShellWithBundles().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -56,23 +73,33 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept API calls, Firebase Auth endpoints, or streamed video files
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/__/auth') ||
     url.pathname.startsWith('/videos/') ||
-    request.headers.has('range')
+    request.headers.has('range') ||
+    url.pathname === '/sw.js'
   ) {
     return;
   }
 
-  // Never cache sw.js itself
-  if (url.pathname === '/sw.js') return;
+  if (url.pathname === '/release.json') {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/release.json', copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match('/release.json'))
+    );
+    return;
+  }
 
-  // Navigation requests (SPA routes): Network-First with cached shell fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -83,12 +110,13 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match('/index.html').then((r) => r || caches.match('/')))
+        .catch(() =>
+          caches.match('/index.html').then((r) => r || caches.match('/'))
+        )
     );
     return;
   }
 
-  // Static assets: Stale-While-Revalidate
   if (isCacheableStatic(url) || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
       caches.match(request).then((cached) => {

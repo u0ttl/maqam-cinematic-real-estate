@@ -1,0 +1,32 @@
+{
+  "home_desktop": {
+    "perf": 100,
+    "a11y": 97,
+    "bp": 100,
+    "seo": 66,
+    "fcp_ms": 254,
+    "lcp_ms": 254,
+    "cls": 0.0151,
+    "tbt_ms": 0
+  },
+  "home_mobile": {
+    "perf": 93,
+    "a11y": 97,
+    "bp": 100,
+    "seo": 66,
+    "fcp_ms": 912,
+    "lcp_ms": 2037,
+    "cls": 0.1221,
+    "tbt_ms": 133
+  },
+  "download_mobile": {
+    "perf": 98,
+    "a11y": 97,
+    "bp": 100,
+    "seo": 66,
+    "fcp_ms": 911,
+    "lcp_ms": 911,
+    "cls": 0.048,
+    "tbt_ms": 31
+  }
+}

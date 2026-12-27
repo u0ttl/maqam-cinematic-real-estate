@@ -1,0 +1,49 @@
+{
+  "versionName": "4.3.0",
+  "versionCode": 3,
+  "releaseDate": "2026-12-27",
+  "packageId": "run.cloud.maqama.app",
+  "minAndroidSdk": 23,
+  "targetAndroidSdk": 35,
+  "minAndroidLabel": "Android 6.0+ (API 23)",
+  "minimumSupportedVersion": "4.2.0",
+  "downloadUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-v4.3.0-release.apk",
+  "aabUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-v4.3.0-release.aab",
+  "releasePageUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/releases/tag/v4.3-distribution",
+  "fileSizeBytes": 9004807,
+  "fileSizeLabel": "8.6 MB",
+  "aabFileSizeBytes": 8812786,
+  "aabFileSizeLabel": "8.4 MB",
+  "sha256": "a6fc92a05963a5354237e6298010528ac962a838428724ffb26901472813e2bd",
+  "aabSha256": "bdfea0d05e4c09ffc84c4c4fb0ceaf85ee20364e8cca52b9d8d57178b716c706",
+  "signingCertSha256": "86c8311229c7b437754278bcd3a9c0f256b1ecd544b45fd5102bc7ef82424b0a",
+  "changelog": {
+    "ar": [
+      "إضافة مركز التحميل السينمائي (/download) مع اكتشاف نظام التشغيل تلقائياً ورمز QR ولقطات حقيقية.",
+      "نظام إدارة إصدارات موحّد عبر release.json وإشعار تحديث داخل التطبيق بموافقة المستخدم.",
+      "دعم المشاركة الأصلية للعقارات وروابط التحميل (@capacitor/share).",
+      "تحسين فتح الروابط الخارجية وGoogle OAuth عبر متصفح النظام الآمن (@capacitor/browser).",
+      "تحديث سياسة الخصوصية لتعكس Firestore Enterprise وFirebase Auth بوضوح.",
+      "دعم التصفح دون إنترنت عبر Service Worker v2 وتحديث Gradle Dependency Verification."
+    ],
+    "en": [
+      "Added editorial App Download Center (/download) with automatic OS detection, QR code, and real screenshots.",
+      "Unified release manifest (release.json) with user-approved in-app update prompts.",
+      "Added native OS share sheets for residences and download links (@capacitor/share).",
+      "Improved external links & Google OAuth handling via system browser (@capacitor/browser).",
+      "Updated Privacy Policy accurately for Firestore Enterprise & Firebase Auth.",
+      "Upgraded PWA Service Worker v2 offline shell and added Gradle Dependency Verification."
+    ]
+  },
+  "previousVersions": [
+    {
+      "versionName": "4.2.0",
+      "versionCode": 2,
+      "releaseDate": "2026-12-27",
+      "downloadUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-v4.2.0-release.apk",
+      "fileSizeBytes": 8825075,
+      "fileSizeLabel": "8.4 MB",
+      "sha256": "62dac50e6bf6a1fff286853b2c640f445152fbe65c1d6d18e92f282234c32eeb"
+    }
+  ]
+}

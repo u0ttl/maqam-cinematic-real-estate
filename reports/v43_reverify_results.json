@@ -1,0 +1,16 @@
+{
+  "update_prompt_visible": true,
+  "iphone_cta_count": 2,
+  "sw_precache": {
+    "active": true,
+    "controller": true,
+    "cachedCount": 15,
+    "hasAssetBundles": true
+  },
+  "offline_reopen_new_tab": {
+    "rendered_title": true,
+    "rendered_v43": true,
+    "offline_banner_visible": true,
+    "text_sample": "انتقل إلى المحتوى الرئيسي أنت غير متصل بالإنترنت — لا يزال بإمكانك تصفح المحتوى المحفوظ. يلزم الاتصال لإرسال الطلبات. مَقَام MAQAM EN تم اكت"
+  }
+}

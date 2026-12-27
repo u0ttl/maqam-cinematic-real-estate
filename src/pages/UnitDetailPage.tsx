@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Bath, BedDouble, Check, Compass, Heart, Layers, Maximize2, Scale } from 'lucide-react';
+import { Bath, BedDouble, Check, Compass, Heart, Layers, Maximize2, Scale, Share2 } from 'lucide-react';
+import { shareContent } from '../lib/nativeActions';
 import { api } from '../api';
 import type { Unit } from '../types';
 import { useApp } from '../context/AppContext';
@@ -123,6 +124,24 @@ export const UnitDetailPage: React.FC = () => {
                 <button type="button" className={`btn btn-sm ${cmp ? 'btn-primary' : 'btn-outline'}`} onClick={() => toggleCompare(unit.code)}>
                   <Scale size={14} />
                   <span>{t('مقارنة', 'Compare')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  id="btn-share-unit"
+                  onClick={async () => {
+                    const res = await shareContent({
+                      title: `${unit.code} · ${lang === 'ar' ? unit.title_ar : unit.title_en} | MAQAM`,
+                      text: lang === 'ar' ? unit.summary_ar : unit.summary_en,
+                      url: `https://maqama.cloud.run/units/${unit.code}`,
+                    });
+                    if (res === 'clipboard') {
+                      showToast(t('تم نسخ رابط الوحدة للمشاركة', 'Unit link copied to share'));
+                    }
+                  }}
+                >
+                  <Share2 size={14} />
+                  <span>{t('مشاركة', 'Share')}</span>
                 </button>
               </div>
             </div>

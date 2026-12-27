@@ -5,6 +5,7 @@ import { gsap, ScrollTrigger, prefersReducedMotion, MAQAM_CINEMATIC } from '../l
 import { useApp } from '../context/AppContext';
 import { NativeBridge } from './NativeBridge';
 import { InstallAppButton } from './InstallAppButton';
+import { UpdatePrompt } from './UpdatePrompt';
 
 export const BrandMark: React.FC = () => (
   <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -86,6 +87,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       </a>
 
       <NativeBridge />
+      <UpdatePrompt />
       <header className={`site-header ${scrolled ? 'scrolled' : ''} ${!isHome ? 'solid' : ''}`}>
         <div ref={progressRef} className="scroll-progress-bar" aria-hidden="true" />
         <div className="header-inner">
@@ -172,6 +174,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               { to: '/', label: t('الرئيسية', 'Home') },
               ...navItems,
               { to: '/favorites', label: t('المفضلة والمقارنة', 'Favorites & Compare') },
+              { to: '/download', label: t('تحميل التطبيق', 'Download App') },
               { to: '/contact', label: t('التواصل', 'Contact') },
               { to: '/book-tour', label: t('حجز جولة خاصة', 'Book Private Tour') },
               { to: '/admin', label: t('لوحة الإدارة', 'Admin CMS') },
@@ -266,6 +269,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <div>
               <h3 className="footer-heading">{t('الإدارة والقانوني', 'Governance')}</h3>
               <ul className="footer-list">
+                <li><Link to="/download">{t('مركز تحميل التطبيق', 'Download App Center')}</Link></li>
                 <li><Link to="/privacy">{t('سياسة الخصوصية', 'Privacy Policy')}</Link></li>
                 <li><Link to="/terms">{t('شروط الاستخدام', 'Terms of Use')}</Link></li>
                 <li><Link to="/admin">{t('لوحة إدارة المحتوى (CMS)', 'Admin Console (CMS)')}</Link></li>

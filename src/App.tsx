@@ -17,6 +17,7 @@ import { BookTourPage } from './pages/BookTourPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { LegalPage } from './pages/LegalPage';
 import { AdminPage } from './pages/AdminPage';
+import { DownloadPage } from './pages/DownloadPage';
 
 export default function App() {
   const location = useLocation();
@@ -87,6 +88,7 @@ export default function App() {
         <Route path="/privacy" element={<LegalPage mode="privacy" />} />
         <Route path="/terms" element={<LegalPage mode="terms" />} />
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/download" element={<DownloadPage />} />
         <Route path="*" element={<HomePage />} />
       </Routes>
     </Layout>

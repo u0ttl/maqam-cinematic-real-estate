@@ -562,6 +562,8 @@ if (fs.existsSync(DIST)) {
         } else if (filePath.endsWith('manifest.webmanifest')) {
           res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
           res.setHeader('Cache-Control', 'no-cache');
+        } else if (filePath.endsWith('release.json')) {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         }
       },
     })
