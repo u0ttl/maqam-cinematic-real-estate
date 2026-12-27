@@ -1201,6 +1201,67 @@ html[lang='ar'] .footer-heading {
   border-color: var(--accent-bronze);
   background: rgba(184, 147, 90, 0.08);
 }
+.footer-install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--accent-bronze);
+  border-radius: 2px;
+  background: rgba(184, 147, 90, 0.1);
+  color: var(--accent-champagne);
+  font-size: 0.84rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+.footer-install-btn:hover {
+  background: rgba(184, 147, 90, 0.22);
+  color: var(--ink-light);
+}
+.offline-banner {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 1rem 0.55rem;
+  background: rgba(34, 24, 14, 0.96);
+  border-bottom: 1px solid var(--accent-bronze);
+  color: var(--accent-champagne);
+  font-size: 0.82rem;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+.pwa-ios-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(8, 8, 7, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  backdrop-filter: blur(6px);
+}
+.pwa-ios-modal {
+  width: 100%;
+  max-width: 380px;
+  background: var(--bg-basalt);
+  border: 1px solid var(--line-dark-strong);
+  border-radius: 2px;
+  padding: 1.5rem;
+  color: var(--ink-light);
+}
+html.is-native-app .site-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html.is-native-app .site-footer {
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+}
 .footer-bottom {
   display: flex;
   flex-wrap: wrap;

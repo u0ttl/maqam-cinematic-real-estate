@@ -11,9 +11,16 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173",
     "start": "node server/index.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "cap:sync": "npm run build && cap sync",
+    "android:build": "npm run build && cap sync android"
   },
   "dependencies": {
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/network": "^7.0.4",
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.6",
     "@fontsource/amiri": "^6.0.0",
     "@fontsource/cormorant-garamond": "^6.0.0",
     "@fontsource/ibm-plex-sans-arabic": "^6.0.0",
@@ -33,6 +40,9 @@
     "zod": "^3.25.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
     "@types/express": "^5.0.1",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",

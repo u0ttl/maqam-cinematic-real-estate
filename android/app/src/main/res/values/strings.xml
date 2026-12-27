@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MAQAM | مَقَام</string>
+    <string name="title_activity_main">MAQAM | مَقَام</string>
+    <string name="package_name">run.cloud.maqama.app</string>
+    <string name="custom_url_scheme">run.cloud.maqama.app</string>
+</resources>

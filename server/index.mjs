@@ -52,10 +52,24 @@ app.use(
 
 app.use(express.json({ limit: '100kb' }));
 
-// CSRF protection: verify Origin/Referer matches Host on state-changing API requests
+// Allowlist Capacitor native WebView origins (Android: https://localhost, iOS: capacitor://localhost)
+const ALLOWED_NATIVE_ORIGINS = new Set([
+  'https://localhost',
+  'capacitor://localhost',
+  'http://localhost',
+]);
+
 app.use('/api', (req, res, next) => {
-  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.headers.origin;
+  if (origin && ALLOWED_NATIVE_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    return next();
+  }
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const referer = req.headers.referer;
   const host = req.headers.host;
   if (origin) {
@@ -538,9 +552,23 @@ app.patch(
 
 // --- Serve production build ---
 if (fs.existsSync(DIST)) {
-  app.use(express.static(DIST, { maxAge: '7d', index: false }));
+  app.use(
+    express.static(DIST, {
+      maxAge: '7d',
+      index: false,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('sw.js')) {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        } else if (filePath.endsWith('manifest.webmanifest')) {
+          res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })
+  );
   app.get('/{*splat}', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(DIST, 'index.html'));
   });
 }

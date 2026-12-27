@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { auth } from './lib/firebase';
 import type {
   Amenity,
@@ -8,6 +9,10 @@ import type {
   TourRequestRecord,
   Unit,
 } from './types';
+
+// Use same-origin relative /api on web/PWA, and the live Cloud Run domain inside Capacitor native apps
+const NATIVE_API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || 'https://maqama.cloud.run';
+export const API_BASE = Capacitor.isNativePlatform() ? NATIVE_API_BASE.replace(/\/$/, '') : '';
 
 async function getAuthHeaders(needsAuth: boolean): Promise<Record<string, string>> {
   if (!needsAuth) return {};
@@ -21,14 +26,20 @@ async function getAuthHeaders(needsAuth: boolean): Promise<Record<string, string
 
 async function request<T>(url: string, options?: RequestInit, needsAuth = false): Promise<T> {
   const authHeaders = await getAuthHeaders(needsAuth);
-  const res = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders,
-      ...(options?.headers || {}),
-    },
-    ...options,
-  });
+  const fullUrl = url.startsWith('http') ? url : `${API_BASE}${url}`;
+  let res: Response;
+  try {
+    res = await fetch(fullUrl, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+        ...(options?.headers || {}),
+      },
+      ...options,
+    });
+  } catch {
+    throw new Error('تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مجدداً.');
+  }
   if (!res.ok) {
     let message = `HTTP ${res.status}`;
     try {

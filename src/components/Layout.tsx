@@ -3,6 +3,8 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowUpLeft, ArrowUpRight, Heart, Instagram, Menu, MessageCircle, Scale, X } from 'lucide-react';
 import { gsap, ScrollTrigger, prefersReducedMotion, MAQAM_CINEMATIC } from '../lib/motion';
 import { useApp } from '../context/AppContext';
+import { NativeBridge } from './NativeBridge';
+import { InstallAppButton } from './InstallAppButton';
 
 export const BrandMark: React.FC = () => (
   <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -83,6 +85,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         {t('انتقل إلى المحتوى الرئيسي', 'Skip to main content')}
       </a>
 
+      <NativeBridge />
       <header className={`site-header ${scrolled ? 'scrolled' : ''} ${!isHome ? 'solid' : ''}`}>
         <div ref={progressRef} className="scroll-progress-bar" aria-hidden="true" />
         <div className="header-inner">
@@ -180,6 +183,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             ))}
           </nav>
 
+          <InstallAppButton variant="drawer" />
           <p className="muted" style={{ fontSize: '0.8rem', margin: 0 }}>
             {t(
               'مشروع تجريبي تصوري — جميع البيانات والعقارات نموذج عرض رقمي.',
@@ -233,6 +237,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <MessageCircle size={15} />
                   <span className="tabular" dir="ltr">+967 776 776 381</span>
                 </a>
+                <InstallAppButton />
               </div>
             </div>
 

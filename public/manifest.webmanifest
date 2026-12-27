@@ -1,0 +1,67 @@
+{
+  "id": "/",
+  "name": "مَقَام | MAQAM — تجربة عقارية سينمائية",
+  "short_name": "مَقَام",
+  "description": "تجربة عقارية ومعمارية سينمائية تصورية تستكشف مساكن مَقَام الكابولية فوق الجرف البازلتي.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "ar",
+  "theme_color": "#0E0E0D",
+  "background_color": "#0E0E0D",
+  "categories": ["lifestyle", "business"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "استكشف الوحدات",
+      "short_name": "الوحدات",
+      "description": "تصفح المساكن والفلل والبنتهاوس",
+      "url": "/units",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "المخطط العام ثلاثي الأبعاد",
+      "short_name": "المخطط",
+      "description": "استعرض المخطط الجوي والمجسم التفاعلي",
+      "url": "/masterplan",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "احجز جولة خاصة",
+      "short_name": "احجز جولة",
+      "description": "طلب حجز جولة خاصة أو افتراضية",
+      "url": "/book-tour",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "المفضلة والمقارنة",
+      "short_name": "المفضلة",
+      "description": "قارن الوحدات المحفوظة",
+      "url": "/favorites",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

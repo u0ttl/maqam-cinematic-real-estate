@@ -14,7 +14,9 @@
 
 - **النطاق المخصّص:** https://maqama.cloud.run
 - **رابط Cloud Run الافتراضي:** https://maqam-real-estate-109764585141.europe-west2.run.app
+- **تطبيقات الهواتف (Android APK / AAB + PWA):** https://github.com/u0ttl/maqam-cinematic-real-estate/releases/tag/v4.2-pwa-capacitor
 - **مستودع GitHub:** https://github.com/u0ttl/maqam-cinematic-real-estate
+- **تقرير اختبارات التطبيقات:** [`reports/MOBILE-APP-REPORT.md`](reports/MOBILE-APP-REPORT.md)
 
 ---
 

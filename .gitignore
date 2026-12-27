@@ -6,3 +6,12 @@ database/*.sqlite-shm
 .env
 *.log
 .cloudrun-dist/
+android/local.properties
+android/app/build/
+android/.gradle/
+android/build/
+*.apk
+*.aab
+*.jks
+*.keystore
+releases/
