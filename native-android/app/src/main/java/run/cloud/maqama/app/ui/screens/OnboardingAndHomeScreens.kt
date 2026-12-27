@@ -79,6 +79,7 @@ import run.cloud.maqama.app.ui.components.StatusPill
 import run.cloud.maqama.app.ui.components.formatUsd
 import run.cloud.maqama.app.ui.components.tr
 import run.cloud.maqama.app.ui.theme.MaqamColors
+import run.cloud.maqama.app.ui.theme.localDrawableForImage
 
 @Composable
 fun OnboardingScreen(
@@ -94,8 +95,8 @@ fun OnboardingScreen(
         ),
         Triple(
             R.drawable.hero_dawn_aerial,
-            tr(lang, "مجسم معماري PBR حقيقي", "Real Filament 3D Masterplan"),
-            tr(lang, "استكشف نموذج Blender المخصص مع إضاءة الفجر والظهيرة والغروب والليل وتفكيك الطوابق.", "Orbit the custom Blender GLB estate with dynamic sun, IBL, and exploded tiers.")
+            tr(lang, "مجسم معماري ثلاثي الأبعاد", "Real Filament 3D Masterplan"),
+            tr(lang, "استكشف النموذج المعماري المخصص مع إضاءة الفجر والظهيرة والغروب والليل وتفكيك الطوابق.", "Orbit the custom Blender GLB estate with dynamic sun, IBL, and exploded tiers.")
         ),
         Triple(
             R.drawable.hero_twilight_blue,
@@ -492,8 +493,8 @@ fun HomeScreen(
                 ) {
                     QuickActionTile(
                         icon = Icons.Outlined.ViewInAr,
-                        title = tr(lang, "المجسم 3D", "3D Filament"),
-                        subtitle = tr(lang, "GLB تفاعلي", "PBR Maquette"),
+                        title = tr(lang, "المجسم المعماري", "3D Filament"),
+                        subtitle = tr(lang, "ثلاثي الأبعاد", "PBR Maquette"),
                         onClick = onOpenMasterplan,
                         modifier = Modifier.weight(1f)
                     )
@@ -701,22 +702,28 @@ fun FeaturedUnitRow(lang: String, unit: UnitEntity, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val fallback = localDrawableForImage(unit.heroImage)
         AsyncImage(
             model = unit.heroImage,
-            placeholder = painterResource(R.drawable.ext_cliff_profile),
-            error = painterResource(R.drawable.ext_cliff_profile),
+            placeholder = painterResource(fallback),
+            error = painterResource(fallback),
             contentDescription = tr(lang, unit.titleAr, unit.titleEn),
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(96.dp).clip(RoundedCornerShape(2.dp))
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(unit.code, style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
+                Text("\u2066${unit.code}\u2069", style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
                 StatusPill(lang, unit.status)
             }
             Text(tr(lang, unit.titleAr, unit.titleEn), style = MaterialTheme.typography.titleMedium, color = MaqamColors.InkLight, maxLines = 1)
-            Text("${unit.areaSqm} m² · ${unit.bedrooms} BR · ${unit.bathrooms} BA", style = MaterialTheme.typography.bodyMedium, color = MaqamColors.InkMuted)
-            Text(formatUsd(unit.price), style = MaterialTheme.typography.titleMedium, color = MaqamColors.Champagne)
+            Text(
+                if (lang == "ar") "${unit.areaSqm} م² · ${unit.bedrooms} غرف · ${unit.bathrooms} حمامات"
+                else "${unit.areaSqm} m² · ${unit.bedrooms} BR · ${unit.bathrooms} BA",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaqamColors.InkMuted
+            )
+            Text("\u2066${formatUsd(unit.price)}\u2069", style = MaterialTheme.typography.titleMedium, color = MaqamColors.Champagne)
         }
     }
 }

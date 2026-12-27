@@ -90,6 +90,7 @@ import run.cloud.maqama.app.ui.components.statusLabel
 import run.cloud.maqama.app.ui.components.tr
 import run.cloud.maqama.app.ui.components.unitTypeLabel
 import run.cloud.maqama.app.ui.theme.MaqamColors
+import run.cloud.maqama.app.ui.theme.localDrawableForImage
 import run.cloud.maqama.app.ui.viewmodel.UnitFilterState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -180,10 +181,11 @@ fun ExploreScreen(
                                 .clickable { onOpenUnit(unit.code) }
                         ) {
                             Box {
+                                val fallbackDrawable = localDrawableForImage(unit.heroImage)
                                 AsyncImage(
                                     model = unit.heroImage,
-                                    placeholder = painterResource(R.drawable.ext_cliff_profile),
-                                    error = painterResource(R.drawable.ext_cliff_profile),
+                                    placeholder = painterResource(fallbackDrawable),
+                                    error = painterResource(fallbackDrawable),
                                     contentDescription = tr(lang, unit.titleAr, unit.titleEn),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)
@@ -219,15 +221,20 @@ fun ExploreScreen(
                             }
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("${unit.code} · ${unitTypeLabel(lang, unit.type)}", style = MaterialTheme.typography.labelSmall)
+                                    Text("\u2066${unit.code}\u2069 · ${unitTypeLabel(lang, unit.type)}", style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
                                     StatusPill(lang, unit.status)
                                 }
-                                Text(tr(lang, unit.titleAr, unit.titleEn), style = MaterialTheme.typography.titleLarge)
+                                Text(tr(lang, unit.titleAr, unit.titleEn), style = MaterialTheme.typography.titleLarge, color = MaqamColors.InkLight)
                                 Text(
-                                    "${tr(lang, unit.projectNameAr, unit.projectNameEn)} · ${unit.areaSqm} m² · ${unit.bedrooms} BR · ${unit.bathrooms} BA",
-                                    style = MaterialTheme.typography.bodyMedium
+                                    if (lang == "ar") {
+                                        "${unit.projectNameAr} · ${unit.areaSqm} م² · ${unit.bedrooms} غرف · ${unit.bathrooms} حمامات"
+                                    } else {
+                                        "${unit.projectNameEn} · ${unit.areaSqm} m² · ${unit.bedrooms} BR · ${unit.bathrooms} BA"
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaqamColors.InkMuted
                                 )
-                                Text(formatUsd(unit.price), style = MaterialTheme.typography.titleLarge, color = MaqamColors.Champagne)
+                                Text("\u2066${formatUsd(unit.price)}\u2069", style = MaterialTheme.typography.titleLarge, color = MaqamColors.Champagne)
                             }
                         }
                     }
@@ -370,10 +377,11 @@ fun UnitDetailScreen(
         item {
             Box(modifier = Modifier.fillMaxWidth().height(340.dp)) {
                 HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { idx ->
+                    val fallback = localDrawableForImage(gallery[idx])
                     AsyncImage(
                         model = gallery[idx],
-                        placeholder = painterResource(R.drawable.ext_cliff_profile),
-                        error = painterResource(R.drawable.ext_cliff_profile),
+                        placeholder = painterResource(fallback),
+                        error = painterResource(fallback),
                         contentDescription = tr(lang, unit.titleAr, unit.titleEn),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -454,8 +462,8 @@ fun UnitDetailScreen(
                 // Specs grid
                 Surface(color = MaqamColors.Basalt, border = BorderStroke(1.dp, MaqamColors.LineSubtle), modifier = Modifier.fillMaxWidth()) {
                     Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        SpecCell(tr(lang, "الداخلية", "Area"), "${unit.areaSqm} m²")
-                        SpecCell(tr(lang, "التراس", "Terrace"), "${unit.terraceSqm} m²")
+                        SpecCell(tr(lang, "الداخلية", "Area"), if (lang == "ar") "${unit.areaSqm} م²" else "${unit.areaSqm} m²")
+                        SpecCell(tr(lang, "التراس", "Terrace"), if (lang == "ar") "${unit.terraceSqm} م²" else "${unit.terraceSqm} m²")
                         SpecCell(tr(lang, "الغرف", "BR / BA"), "${unit.bedrooms} / ${unit.bathrooms}")
                         SpecCell(tr(lang, "الطابق", "Floor"), "${unit.floor}")
                     }
@@ -588,10 +596,18 @@ fun FavoritesCompareScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    AsyncImage(model = u.heroImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(72.dp))
+                    val fallback = localDrawableForImage(u.heroImage)
+                    AsyncImage(
+                        model = u.heroImage,
+                        placeholder = painterResource(fallback),
+                        error = painterResource(fallback),
+                        contentDescription = tr(lang, u.titleAr, u.titleEn),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(72.dp)
+                    )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("${u.code} · ${tr(lang, u.titleAr, u.titleEn)}", style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                        Text(formatUsd(u.price), style = MaterialTheme.typography.bodyMedium, color = MaqamColors.Champagne)
+                        Text("\u2066${u.code}\u2069 · ${tr(lang, u.titleAr, u.titleEn)}", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        Text("\u2066${formatUsd(u.price)}\u2069", style = MaterialTheme.typography.bodyMedium, color = MaqamColors.Champagne)
                     }
                     IconButton(onClick = { onToggleFavorite(u.code) }) {
                         Icon(Icons.Outlined.Favorite, contentDescription = tr(lang, "إزالة من المفضلة", "Remove favorite"), tint = MaqamColors.Champagne)
@@ -623,17 +639,17 @@ fun FavoritesCompareScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(u.code, style = MaterialTheme.typography.labelSmall)
+                                Text("\u2066${u.code}\u2069", style = MaterialTheme.typography.labelSmall)
                                 IconButton(onClick = { onToggleCompare(u.code) }, modifier = Modifier.size(28.dp)) {
                                     Icon(Icons.Outlined.DeleteOutline, contentDescription = tr(lang, "إزالة من المقارنة", "Remove from comparison"), tint = MaqamColors.InkMuted, modifier = Modifier.size(16.dp))
                                 }
                             }
                             Text(tr(lang, u.titleAr, u.titleEn), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(formatUsd(u.price), style = MaterialTheme.typography.titleMedium, color = MaqamColors.Champagne)
+                            Text("\u2066${formatUsd(u.price)}\u2069", style = MaterialTheme.typography.titleMedium, color = MaqamColors.Champagne)
                             Text("${tr(lang, "الحالة:", "Status:")} ${statusLabel(lang, u.status)}", style = MaterialTheme.typography.bodyMedium)
-                            Text("${tr(lang, "الداخلية:", "Area:")} ${u.areaSqm} m²", style = MaterialTheme.typography.bodyMedium)
-                            Text("${tr(lang, "التراس:", "Terrace:")} ${u.terraceSqm} m²", style = MaterialTheme.typography.bodyMedium)
-                            Text("${u.bedrooms} BR · ${u.bathrooms} BA", style = MaterialTheme.typography.bodyMedium)
+                            Text("${tr(lang, "الداخلية:", "Area:")} ${u.areaSqm} ${if (lang == "ar") "م²" else "m²"}", style = MaterialTheme.typography.bodyMedium)
+                            Text("${tr(lang, "التراس:", "Terrace:")} ${u.terraceSqm} ${if (lang == "ar") "م²" else "m²"}", style = MaterialTheme.typography.bodyMedium)
+                            Text(if (lang == "ar") "${u.bedrooms} غرف · ${u.bathrooms} حمامات" else "${u.bedrooms} BR · ${u.bathrooms} BA", style = MaterialTheme.typography.bodyMedium)
                             Text(tr(lang, u.orientationAr, u.orientationEn), style = MaterialTheme.typography.bodyMedium)
                         }
                     }

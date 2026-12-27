@@ -120,13 +120,13 @@ fun Masterplan3DScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(modifier = Modifier.width(18.dp).height(1.dp).background(MaqamColors.Bronze))
-                    Text(tr(lang, "محرك GOOGLE FILAMENT · GLB مخصص", "GOOGLE FILAMENT PBR · CUSTOM BLENDER GLB"), style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
+                    Text(tr(lang, "مخطط ثلاثي الأبعاد تفاعلي · PBR", "GOOGLE FILAMENT PBR · BLENDER GLB"), style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
                 }
                 Text(tr(lang, "المخطط المعماري ثلاثي الأبعاد", "3D Architectural Masterplan"), style = MaterialTheme.typography.headlineLarge, color = MaqamColors.InkLight)
                 Text(
                     tr(
                         lang,
-                        "تصور معماري ثلاثي الأبعاد مخصص من Blender بخامات PBR وإضاءة IBL ديناميكية (وليس مسحاً لمشروع قائم).",
+                        "تصور معماري ثلاثي الأبعاد مخصص من Blender بخامات واقعية وإضاءة ديناميكية (وليس مسحاً لمشروع قائم).",
                         "Custom conceptual Blender GLB estate with real PBR materials, IBL, and soft shadows."
                     ),
                     style = MaterialTheme.typography.bodyMedium,
@@ -208,7 +208,7 @@ fun Masterplan3DScreen(
         // Ergonomic Controls Panel
         item {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(tr(lang, "الإضاءة الشمسية وIBL", "Solar Lighting & IBL"), style = MaterialTheme.typography.titleMedium, color = MaqamColors.InkLight)
+                Text(tr(lang, "الإضاءة الشمسية والبيئية", "Solar Lighting & IBL"), style = MaterialTheme.typography.titleMedium, color = MaqamColors.InkLight)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     listOf(
                         0 to tr(lang, "الفجر", "Dawn"),

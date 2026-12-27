@@ -165,3 +165,33 @@ fun MaqamTheme(
         )
     }
 }
+
+/**
+ * Maps API/web media paths (e.g. `/images/int-spa-bathroom.webp` or full URLs)
+ * to their matching full-resolution bundled drawable for instant offline rendering.
+ */
+fun localDrawableForImage(path: String?): Int {
+    val key = path?.lowercase().orEmpty()
+    return when {
+        "hero-golden-hour" in key -> R.drawable.hero_golden_hour
+        "hero-dawn-aerial" in key -> R.drawable.hero_dawn_aerial
+        "hero-twilight-blue" in key -> R.drawable.hero_twilight_blue
+        "ext-light-terraces" in key -> R.drawable.ext_light_terraces
+        "ext-panorama-crown" in key -> R.drawable.ext_panorama_crown
+        "ext-entrance-approach" in key -> R.drawable.ext_entrance_approach
+        "ext-pool-noon" in key -> R.drawable.ext_pool_noon
+        "ext-night-sanctuary" in key -> R.drawable.ext_night_sanctuary
+        "ext-cliff-profile" in key -> R.drawable.ext_cliff_profile
+        "int-living-gallery" in key -> R.drawable.int_living_gallery
+        "int-kitchen-dining" in key -> R.drawable.int_kitchen_dining
+        "int-master-suite" in key -> R.drawable.int_master_suite
+        "int-spa-bathroom" in key -> R.drawable.int_spa_bathroom
+        "amenity-infinity-pool" in key -> R.drawable.amenity_infinity_pool
+        "mat-travertine" in key -> R.drawable.mat_travertine_detail
+        "mat-basalt" in key -> R.drawable.mat_basalt_water
+        "mat-bronze" in key -> R.drawable.mat_bronze_louvers
+        "mat-smoked-oak" in key || "mat-oak" in key -> R.drawable.mat_smoked_oak
+        else -> R.drawable.hero_golden_hour
+    }
+}
+

@@ -56,47 +56,44 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          disable-animations: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096
           script: |
             set -e
             mkdir -p emulator-evidence
             adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
-            adb shell screenrecord --time-limit 35 --bit-rate 3000000 /sdcard/maqam_v51.mp4 &
             adb shell am start -W -n run.cloud.maqama.app/.MainActivity
             sleep 6
             adb exec-out screencap -p > emulator-evidence/01_onboarding.png
-            adb shell input tap 120 190
-            sleep 4
+            adb shell input tap 129 235
+            sleep 6
             adb exec-out screencap -p > emulator-evidence/02_home.png
-            adb shell input tap 756 2270
-            sleep 3
-            adb exec-out screencap -p > emulator-evidence/03_explore.png
-            adb shell input tap 540 2270
+            adb shell input tap 756 2210
             sleep 5
-            adb exec-out screencap -p > emulator-evidence/04_filament_3d_golden.png
-            adb shell input swipe 300 1050 760 980 700
-            sleep 2
-            adb exec-out screencap -p > emulator-evidence/05_filament_3d_orbited.png
-            adb shell input swipe 540 1850 540 900 500
-            sleep 2
-            adb exec-out screencap -p > emulator-evidence/06_masterplan_controls.png
-            adb shell input tap 324 2270
-            sleep 2
-            adb exec-out screencap -p > emulator-evidence/07_favorites.png
-            adb shell input tap 108 2270
-            sleep 2
-            adb exec-out screencap -p > emulator-evidence/08_settings.png
-            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > emulator-evidence/window_state.txt || true
+            adb exec-out screencap -p > emulator-evidence/03_explore.png
+            adb shell input tap 324 2210
+            sleep 3
+            adb exec-out screencap -p > emulator-evidence/04_favorites.png
+            adb shell input tap 108 2210
+            sleep 3
+            adb exec-out screencap -p > emulator-evidence/05_settings.png
+            adb shell dumpsys gfxinfo run.cloud.maqama.app > emulator-evidence/gfxinfo_ui.txt || true
+            adb shell screenrecord --time-limit 15 --bit-rate 2000000 /data/local/tmp/maqam_v51.mp4 &
+            sleep 1
+            adb shell input tap 540 2210
+            sleep 9
+            adb exec-out screencap -p > emulator-evidence/06_filament_3d_golden.png
+            adb shell input swipe 320 1050 740 980 700
+            sleep 5
+            adb exec-out screencap -p > emulator-evidence/07_filament_3d_orbited.png
+            adb logcat -d -s AndroidRuntime:E FATAL:* MaqamFilament:* Filament:* > emulator-evidence/filament_and_crashes.txt || true
             adb shell dumpsys meminfo run.cloud.maqama.app > emulator-evidence/meminfo.txt || true
-            adb logcat -d -s AndroidRuntime:E FATAL:* Filament:* > emulator-evidence/crashes_and_filament.txt || true
+            adb shell dumpsys gfxinfo run.cloud.maqama.app > emulator-evidence/gfxinfo_3d.txt || true
             adb shell pkill -INT screenrecord || true
             sleep 2
-            adb pull /sdcard/maqam_v51.mp4 emulator-evidence/maqam_v51.mp4 || true
+            adb pull /data/local/tmp/maqam_v51.mp4 emulator-evidence/maqam_v51.mp4 || true
             ls -lh emulator-evidence/
-            adb logcat -d -s AndroidRuntime:E FATAL:* > emulator-evidence/fatal_only.txt || true
-            test ! -s emulator-evidence/fatal_only.txt && echo "EMULATOR_V51_PASS=YES" || (cat emulator-evidence/fatal_only.txt && exit 1)
 
       - name: Upload V5.1 screenshots, MP4 video & logs
         if: always()

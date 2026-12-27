@@ -288,7 +288,7 @@ fun SettingsAndMoreScreen(
         item {
             Text(tr(lang, "الإعدادات والمزيد", "SETTINGS & MORE"), style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
             Text(tr(lang, "مَقَام V${BuildConfig.VERSION_NAME}", "MAQAM V${BuildConfig.VERSION_NAME}"), style = MaterialTheme.typography.headlineLarge, color = MaqamColors.InkLight)
-            Text(tr(lang, "محرك Google Filament PBR · نموذج Blender GLB · خطوط عربية فاخرة", "Google Filament PBR · Blender GLB · OFL Luxury Fonts"), style = MaterialTheme.typography.bodyMedium, color = MaqamColors.InkMuted)
+            Text(tr(lang, "محرك عرض ثلاثي الأبعاد · نموذج معماري مخصص · خطوط عربية فاخرة", "Google Filament PBR · Blender GLB · OFL Luxury Fonts"), style = MaterialTheme.typography.bodyMedium, color = MaqamColors.InkMuted)
         }
 
         // Quick tools
