@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MAQAM" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">#0E0E0D</item>
+        <item name="android:statusBarColor">#0E0E0D</item>
+        <item name="android:navigationBarColor">#0E0E0D</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.MAQAM.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0E0E0D</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.MAQAM</item>
+    </style>
+</resources>
