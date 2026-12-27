@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ArrowUpLeft, ArrowUpRight, Heart, Menu, Scale, X } from 'lucide-react';
+import { ArrowUpLeft, ArrowUpRight, Heart, Instagram, Menu, MessageCircle, Scale, X } from 'lucide-react';
 import { gsap, ScrollTrigger, prefersReducedMotion, MAQAM_CINEMATIC } from '../lib/motion';
 import { useApp } from '../context/AppContext';
 
@@ -213,6 +213,26 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   'تنويه: مشروع تجريبي تصوري — الأسعار والوحدات والبيانات لأغراض العرض التقني فقط.',
                   'Notice: Conceptual demonstration project — prices, units, and data are fictional.'
                 )}
+              </div>
+              <div className="footer-social" aria-label={t('التواصل المباشر', 'Direct Contact')}>
+                <a
+                  href="https://instagram.com/u0ttl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t('حساب إنستغرام u0ttl', 'Instagram @u0ttl')}
+                >
+                  <Instagram size={15} />
+                  <span dir="ltr">@u0ttl</span>
+                </a>
+                <a
+                  href="https://wa.me/967776776381"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t('تواصل عبر واتساب +967776776381', 'WhatsApp +967776776381')}
+                >
+                  <MessageCircle size={15} />
+                  <span className="tabular" dir="ltr">+967 776 776 381</span>
+                </a>
               </div>
             </div>
 
