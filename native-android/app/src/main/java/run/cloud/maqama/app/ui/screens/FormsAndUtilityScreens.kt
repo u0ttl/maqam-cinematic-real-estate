@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -79,7 +82,7 @@ fun BookTourScreen(
     var busy by remember { mutableStateOf(false) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian),
+        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian).statusBarsPadding().navigationBarsPadding().imePadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -172,7 +175,7 @@ fun InvestmentCalculatorScreen(lang: String, onBack: () -> Unit) {
     else principal * monthlyRate / (1 - (1 + monthlyRate).pow(-months))
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian),
+        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian).statusBarsPadding().navigationBarsPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -224,7 +227,7 @@ fun NotificationsScreen(
 ) {
     LaunchedEffect(Unit) { onMarkRead() }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian),
+        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian).statusBarsPadding().navigationBarsPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -278,13 +281,14 @@ fun SettingsAndMoreScreen(
     var cBusy by remember { mutableStateOf(false) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian),
+        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian).statusBarsPadding().imePadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(tr(lang, "الإعدادات والمزيد", "SETTINGS & MORE"), style = MaterialTheme.typography.labelSmall)
-            Text(tr(lang, "مَقَام V${BuildConfig.VERSION_NAME} (تجريبي Beta)", "MAQAM V${BuildConfig.VERSION_NAME} (Beta)"), style = MaterialTheme.typography.headlineLarge)
+            Text(tr(lang, "الإعدادات والمزيد", "SETTINGS & MORE"), style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
+            Text(tr(lang, "مَقَام V${BuildConfig.VERSION_NAME}", "MAQAM V${BuildConfig.VERSION_NAME}"), style = MaterialTheme.typography.headlineLarge, color = MaqamColors.InkLight)
+            Text(tr(lang, "محرك عرض ثلاثي الأبعاد · نموذج معماري مخصص · خطوط عربية فاخرة", "Google Filament PBR · Blender GLB · OFL Luxury Fonts"), style = MaterialTheme.typography.bodyMedium, color = MaqamColors.InkMuted)
         }
 
         // Quick tools
@@ -329,7 +333,7 @@ fun SettingsAndMoreScreen(
                     onClick = { openExternal(context, BuildConfig.INSTAGRAM_URL) },
                     shape = RoundedCornerShape(2.dp),
                     modifier = Modifier.weight(1f)
-                ) { Text("@u0ttl", color = MaqamColors.Champagne) }
+                ) { Text("\u2066@u0ttl\u2069", color = MaqamColors.Champagne) }
             }
         }
 

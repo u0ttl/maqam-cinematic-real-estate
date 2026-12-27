@@ -1,48 +1,59 @@
 {
-  "versionName": "5.0.0-beta",
-  "versionCode": 4,
+  "versionName": "5.1.0-beta",
+  "versionCode": 5,
   "releaseDate": "2026-12-27",
   "channel": "beta",
   "isBeta": true,
-  "architecture": "Native Kotlin + Jetpack Compose",
+  "architecture": "Native Kotlin + Jetpack Compose + Google Filament PBR",
   "packageId": "run.cloud.maqama.app",
   "minAndroidSdk": 24,
   "targetAndroidSdk": 35,
   "minAndroidLabel": "Android 7.0+ (API 24)",
   "minimumSupportedVersion": "4.2.0",
-  "downloadUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.0.0-native-release.apk",
-  "aabUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.0.0-native-release.aab",
-  "releasePageUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/releases/tag/v5.0.0-beta",
-  "fileSizeBytes": 3615551,
-  "fileSizeLabel": "3.5 MB",
-  "aabFileSizeBytes": 7132473,
-  "aabFileSizeLabel": "6.8 MB",
-  "sha256": "b1778a0ce5f3f42103a95a3ae3adc061eb7e2539f6e1aad91c5edc532f9ec76e",
-  "aabSha256": "a6504c4d3f0f8573f73a6ba8f4b76cdea4ed304a26603122d97a9b021f6cc25d",
+  "downloadUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.1.0-native-release.apk",
+  "aabUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.1.0-native-release.aab",
+  "releasePageUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/releases/tag/v5.1.0-beta",
+  "fileSizeBytes": 38019496,
+  "fileSizeLabel": "36.3 MB",
+  "aabFileSizeBytes": 29173536,
+  "aabFileSizeLabel": "27.8 MB",
+  "sha256": "c264aac13c2deeca717bdd5c469ca91230bdd082a01f260d282cbae9c1b09f37",
+  "aabSha256": "29e737c56cc7a763584464f4cb2a67e3cc94e263d15a3fcee007bc5f323d78cc",
   "signingCertSha256": "86c8311229c7b437754278bcd3a9c0f256b1ecd544b45fd5102bc7ef82424b0a",
   "migrationNote": {
-    "ar": "إصدار تجريبي (Beta) إلى حين اجتياز اختبار الهاتف الحقيقي. عند الترقية من نسخة Capacitor (V4.2/V4.3)، لا تُنقل بيانات Chromium localStorage (المفضلة واللغة) تلقائياً إلى Jetpack DataStore — يُرجى إعادة حفظ المفضلة أو مراجعتها عبر الموقع. جميع بيانات Firestore السحابية تبقى مشتركة بالكامل.",
-    "en": "Beta release pending real-device verification. Upgrading from Capacitor (V4.2/V4.3) does NOT auto-migrate WebView localStorage (favorites/language) to Jetpack DataStore — please re-save favorites or review them on the live site. All Firestore cloud data stays synced."
+    "ar": "إصدار تجريبي (Beta) إلى حين اجتياز اختبار الهاتف الحقيقي. يدمج محرك Google Filament 3D الحقيقي ونموذج Blender المخصص وخطوط عربية فاخرة، مع بقاء نفس شهادة التوقيع ومعرّف الحزمة run.cloud.maqama.app. عند الترقية من نسخة Capacitor (V4.2/V4.3)، لا تُنقل بيانات localStorage تلقائياً إلى DataStore؛ جميع بيانات Firestore السحابية تبقى مشتركة بالكامل.",
+    "en": "Beta release pending real-device verification. Integrates Google Filament 1.57.1 PBR + custom Blender GLB estate and OFL luxury fonts with the same signing cert and package ID (run.cloud.maqama.app). Upgrading from Capacitor (V4.2/V4.3) does NOT auto-migrate WebView localStorage to DataStore; all Firestore cloud data remains shared."
   },
   "changelog": {
     "ar": [
-      "إصدار تجريبي Beta بتطبيق Android أصلي 100% مبني بـ Kotlin وJetpack Compose وMaterial 3.",
-      "تقليص حجم APK بنسبة 58.8% (من 8.5 MB إلى 3.5 MB) بفضل R8 وshrinkResources.",
-      "قاعدة بيانات Room محلية + DataStore + Coil (80 MB) + طابور مزامنة WorkManager للعمل دون إنترنت.",
-      "إصلاح منع تكرار الطلبات والاستفسارات عند الإرسال عبر الإنترنت ومقاومة أخطاء HTTP 4xx.",
-      "تحسين التنقل الآمن لحجز الجولات (book_tour?code=...) وتوحيد حالة رموز الوحدات في الروابط العميقة.",
-      "مجسم معماري إجرائي ثلاثي الأبعاد أصلي بـ Compose Canvas + جولة غرف + مشغّل فيديو Media3 ExoPlayer."
+      "استبدال المجسم البدائي بمحرك Google Filament 1.57.1 PBR حقيقي يعرض نموذج Blender مخصصاً (maqam-estate.glb، 209 عقدة، 19 خامة PBR).",
+      "إعادة تصميم شاشات التطبيق الأصلية بخطوط OFL فاخرة (Amiri، IBM Plex Sans Arabic، Cormorant Garamond، Plus Jakarta Sans).",
+      "إصلاح قص زر «التالي» ومناطق الشاشة الآمنة (WindowInsets) وإصلاح التباين اللوني (حبر داكن فوق البرونز).",
+      "صور معمارية كاملة الدقة ومميزة لكل مسكن للعمل دون إنترنت مع إصلاح ترتيب RTL/BiDi في البطاقات والإحصائيات.",
+      "إصلاح تركيز كاميرا Filament (Manipulator.jumpToBookmark) مع تقييد تكيّفي للمحاكيات البرمجية وإبقاء الجودة الكاملة على الهواتف الفعلية.",
+      "تحقق فعلي على محاكي Android API 34 (صفر انهيارات، WebViews: 0) مع لقطات حقيقية وفيديو مسجّل."
     ],
     "en": [
-      "Beta release: 100% native Android app built with Kotlin, Jetpack Compose, and Material 3.",
-      "58.8% smaller APK (3.5 MB vs 8.5 MB Capacitor) powered by R8 and shrinkResources.",
-      "Offline-first Room database, DataStore, Coil 80 MB cache, and WorkManager retry queue.",
-      "Fixed online submission idempotency (persisted synced keys) and non-retryable HTTP 4xx handling.",
-      "Hardened Navigation Compose tour route (book_tour?code=...) and case-normalized deep links.",
-      "Procedural native 3D Compose Canvas maquette, multi-room tour, and Media3 ExoPlayer film reel."
+      "Replaced procedural 2D Canvas maquette with real Google Filament 1.57.1 PBR engine loading custom Blender GLB (209 nodes, 19 PBR textures).",
+      "Overhauled native Compose UI with bundled OFL luxury fonts (Amiri, IBM Plex Sans Arabic, Cormorant Garamond, Plus Jakarta Sans).",
+      "Fixed clipped bottom Next button via WindowInsets and removed hardcoded typography colors for crisp obsidian-on-bronze contrast.",
+      "Upgraded all bundled architectural imagery to full-res distinct per-unit drawables and fixed RTL/BiDi isolates across cards & KPIs.",
+      "Fixed Filament camera focus via Manipulator.jumpToBookmark plus adaptive throttling for software emulators (full 60Hz PBR+PCF+FXAA on hardware GPUs).",
+      "Verified on Android API 34 emulator (0 crashes, WebViews: 0) with real screenshots and screenrecord MP4."
     ]
   },
   "previousVersions": [
+    {
+      "versionName": "5.0.0-beta",
+      "versionCode": 4,
+      "releaseDate": "2026-12-27",
+      "channel": "beta",
+      "architecture": "Native Kotlin + Jetpack Compose",
+      "downloadUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.0.0-native-release.apk",
+      "fileSizeBytes": 3615551,
+      "fileSizeLabel": "3.5 MB",
+      "sha256": "b1778a0ce5f3f42103a95a3ae3adc061eb7e2539f6e1aad91c5edc532f9ec76e"
+    },
     {
       "versionName": "4.3.0",
       "versionCode": 3,

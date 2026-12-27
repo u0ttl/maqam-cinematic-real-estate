@@ -1,18 +1,19 @@
-name: Android V5 Beta Emulator Verification (Free Runner)
+name: Android V5.1 Filament Emulator Verification (Free Runner)
 
 on:
   workflow_dispatch:
   push:
     branches:
+      - feat/v5.1-cinematic-overhaul
       - main
     paths:
       - 'native-android/**'
       - '.github/workflows/android-v5-emulator-test.yml'
 
 jobs:
-  unit-and-emulator-smoke:
+  build-and-visual-verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,7 +27,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests and lint
+      - name: Run unit tests and assemble Debug APK
         working-directory: native-android
         run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
 
@@ -34,7 +35,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: maqam-v5-unit-tests
+          name: maqam-v51-unit-tests
           path: native-android/app/build/reports/tests/testDebugUnitTest/
 
       - name: Enable KVM group permissions
@@ -48,7 +49,7 @@ jobs:
             echo "KVM not available on this runner"
           fi
 
-      - name: Boot free Android Emulator, install APK, launch & capture screenshots
+      - name: Boot free Android Emulator, record MP4 & capture all V5.1 screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -56,26 +57,12 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            set -e
-            mkdir -p emulator-evidence
-            adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -W -n run.cloud.maqama.app/.MainActivity
-            sleep 5
-            adb exec-out screencap -p > emulator-evidence/01_onboarding.png
-            adb shell input tap 120 220 || true
-            sleep 4
-            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > emulator-evidence/window_state.txt || true
-            adb shell dumpsys meminfo run.cloud.maqama.app > emulator-evidence/meminfo.txt || true
-            adb logcat -d -s AndroidRuntime:E FATAL:* > emulator-evidence/crashes.txt || true
-            adb exec-out screencap -p > emulator-evidence/02_home.png
-            test ! -s emulator-evidence/crashes.txt && echo "EMULATOR_SMOKE_PASS=YES" || (cat emulator-evidence/crashes.txt && exit 1)
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 4
+          script: bash scripts/ci_emulator_capture.sh
 
-      - name: Upload emulator screenshots and logs
+      - name: Upload V5.1 screenshots, MP4 video & logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: maqam-v5-emulator-evidence
+          name: maqam-v51-emulator-evidence
           path: emulator-evidence/

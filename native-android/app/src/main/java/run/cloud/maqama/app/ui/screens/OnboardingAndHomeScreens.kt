@@ -1,6 +1,7 @@
 package run.cloud.maqama.app.ui.screens
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -8,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,12 +19,15 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -38,6 +41,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,12 +60,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import run.cloud.maqama.app.R
 import run.cloud.maqama.app.data.local.MaterialEntity
@@ -73,6 +79,7 @@ import run.cloud.maqama.app.ui.components.StatusPill
 import run.cloud.maqama.app.ui.components.formatUsd
 import run.cloud.maqama.app.ui.components.tr
 import run.cloud.maqama.app.ui.theme.MaqamColors
+import run.cloud.maqama.app.ui.theme.localDrawableForImage
 
 @Composable
 fun OnboardingScreen(
@@ -84,24 +91,24 @@ fun OnboardingScreen(
         Triple(
             R.drawable.hero_golden_hour,
             tr(lang, "حيث يسكن الضوء في الحجر", "Where Light Inhabits Stone"),
-            tr(lang, "تجربة معمارية أصلية تستعرض مساكن مَقَام فوق الجرف البازلتي.", "A native architectural showcase of cantilevered cliffside residences.")
+            tr(lang, "مساكن معمارية معلّقة من الترافرتين والبازلت تطل على البحر المفتوح.", "Cantilevered travertine & basalt cliffside sanctuaries above the sea.")
         ),
         Triple(
             R.drawable.hero_dawn_aerial,
-            tr(lang, "مخطط ثلاثي الأبعاد تفاعلي", "Interactive 3D Masterplan"),
-            tr(lang, "دوّر المجسم واستكشف الإضاءة بين الفجر والظهيرة والغروب والليل.", "Orbit the procedural maquette across dawn, noon, dusk, and night.")
+            tr(lang, "مجسم معماري ثلاثي الأبعاد", "Real Filament 3D Masterplan"),
+            tr(lang, "استكشف النموذج المعماري المخصص مع إضاءة الفجر والظهيرة والغروب والليل وتفكيك الطوابق.", "Orbit the custom Blender GLB estate with dynamic sun, IBL, and exploded tiers.")
         ),
         Triple(
             R.drawable.hero_twilight_blue,
-            tr(lang, "مزامنة حيّة وتصفح دون إنترنت", "Live Sync & Offline Access"),
-            tr(lang, "تُحفظ المفضلة والطلبات محلياً وتُزامن مع الخادم عند عودة الاتصال.", "Favorites and inquiries cache locally and sync automatically when online.")
+            tr(lang, "جاهزية دون إنترنت ومزامنة حيّة", "Offline-First & Live Sync"),
+            tr(lang, "صور معمارية كاملة الدقة وحفظ محلي فوري مع مزامنة تلقائية عند عودة الشبكة.", "High-resolution architectural media, Room caching, and automatic cloud sync.")
         )
     )
     var step by remember { mutableIntStateOf(0) }
     val (drawableId, title, desc) = slides[step]
 
     Box(modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian)) {
-        Crossfade(targetState = drawableId, animationSpec = tween(550), label = "onboarding_bg") { resId ->
+        Crossfade(targetState = drawableId, animationSpec = tween(650), label = "onboarding_bg") { resId ->
             Image(
                 painter = painterResource(resId),
                 contentDescription = null,
@@ -109,56 +116,100 @@ fun OnboardingScreen(
                 modifier = Modifier.fillMaxSize()
             )
         }
+        // Editorial vignette scrim — preserves architectural luminance in center
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to MaqamColors.Obsidian.copy(alpha = 0.55f),
-                        0.5f to MaqamColors.Obsidian.copy(alpha = 0.45f),
-                        1f to MaqamColors.Obsidian.copy(alpha = 0.96f)
+                        0.0f to MaqamColors.Obsidian.copy(alpha = 0.78f),
+                        0.26f to MaqamColors.Obsidian.copy(alpha = 0.14f),
+                        0.55f to MaqamColors.Obsidian.copy(alpha = 0.22f),
+                        0.78f to MaqamColors.Obsidian.copy(alpha = 0.84f),
+                        1.0f to MaqamColors.Obsidian.copy(alpha = 0.98f)
                     )
                 )
         )
 
+        // Safe-area top masthead
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 48.dp),
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MaqamBrandMark(30.dp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onToggleLang) {
-                    Text(if (lang == "ar") "EN" else "عربي", color = MaqamColors.Champagne)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MaqamBrandMark(30.dp)
+                Column {
+                    Text("مَقَام", style = MaterialTheme.typography.titleMedium, color = MaqamColors.InkLight)
+                    Text("MAQAM", style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    color = MaqamColors.Obsidian.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaqamColors.LineStrong),
+                    shape = RoundedCornerShape(2.dp)
+                ) {
+                    TextButton(
+                        onClick = onToggleLang,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Text(if (lang == "ar") "EN" else "عربي", color = MaqamColors.Champagne, style = MaterialTheme.typography.labelLarge)
+                    }
                 }
                 TextButton(onClick = onFinish) {
-                    Text(tr(lang, "تخطي", "Skip"), color = MaqamColors.InkLight)
+                    Text(tr(lang, "تخطي", "Skip"), color = MaqamColors.InkLight, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
 
+        // Safe-area bottom editorial block (ZERO clipping on gesture bar or 3-button nav!)
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(modifier = Modifier.width(24.dp).height(1.dp).background(MaqamColors.Bronze))
+                Text(
+                    text = tr(lang, "عرض معماري تصوري · V5.1", "CONCEPTUAL SHOWCASE · V5.1"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaqamColors.Champagne
+                )
+            }
             Text(
-                text = tr(lang, "عرض عقاري تصوري", "CONCEPTUAL SHOWCASE"),
-                style = MaterialTheme.typography.labelSmall
+                text = title,
+                style = MaterialTheme.typography.displayLarge,
+                color = MaqamColors.InkLight
             )
-            Text(text = title, style = MaterialTheme.typography.displayLarge)
-            Text(text = desc, style = MaterialTheme.typography.bodyLarge, color = MaqamColors.InkMuted)
+            Text(
+                text = desc,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaqamColors.InkMuted
+            )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+            // Refined hairline progress bar
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp)
+            ) {
                 slides.indices.forEach { i ->
+                    val w by animateDpAsState(
+                        targetValue = if (i == step) 38.dp else 14.dp,
+                        animationSpec = tween(320),
+                        label = "dot_w"
+                    )
                     Box(
                         modifier = Modifier
-                            .height(3.dp)
-                            .width(if (i == step) 32.dp else 12.dp)
+                            .height(2.5.dp)
+                            .width(w)
                             .background(if (i == step) MaqamColors.Bronze else MaqamColors.LineStrong)
                     )
                 }
@@ -166,13 +217,16 @@ fun OnboardingScreen(
 
             Button(
                 onClick = { if (step < slides.lastIndex) step++ else onFinish() },
-                colors = ButtonDefaults.buttonColors(containerColor = MaqamColors.Bronze, contentColor = MaqamColors.Obsidian),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaqamColors.Bronze,
+                    contentColor = MaqamColors.Obsidian
+                ),
                 shape = RoundedCornerShape(2.dp),
-                modifier = Modifier.fillMaxWidth().height(50.dp)
+                modifier = Modifier.fillMaxWidth().height(54.dp)
             ) {
                 Text(
                     text = if (step < slides.lastIndex) tr(lang, "التالي", "Continue") else tr(lang, "ابدأ الاستكشاف", "Enter MAQAM"),
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 )
             }
         }
@@ -208,6 +262,18 @@ fun HomeScreen(
     )
     var selectedLight by remember { mutableIntStateOf(2) }
 
+    val fallbackCollectionImages = mapOf(
+        "cliff-pavilions" to R.drawable.ext_cliff_profile,
+        "light-terraces" to R.drawable.ext_light_terraces,
+        "panorama-crown" to R.drawable.ext_panorama_crown
+    )
+    val fallbackMatImages = mapOf(
+        "roman-travertine" to R.drawable.mat_travertine_detail,
+        "charcoal-basalt" to R.drawable.mat_basalt_water,
+        "aged-bronze" to R.drawable.mat_bronze_louvers,
+        "smoked-oak" to R.drawable.mat_smoked_oak
+    )
+
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
@@ -215,14 +281,14 @@ fun HomeScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian),
-            contentPadding = PaddingValues(bottom = 28.dp)
+            contentPadding = PaddingValues(bottom = 32.dp)
         ) {
-            // Cinematic Hero Stage (bundled drawable for instant cold start & offline beauty)
+            // Cinematic Full-Bleed Daylight Hero
             item {
-                Box(modifier = Modifier.fillMaxWidth().height(500.dp)) {
+                Box(modifier = Modifier.fillMaxWidth().height(540.dp)) {
                     Crossfade(
                         targetState = daylightModes[selectedLight].first,
-                        animationSpec = tween(550),
+                        animationSpec = tween(600),
                         label = "hero_daylight"
                     ) { imgRes ->
                         Image(
@@ -237,18 +303,20 @@ fun HomeScreen(
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
-                                    0f to MaqamColors.Obsidian.copy(alpha = 0.68f),
-                                    0.45f to Color.Transparent,
-                                    1f to MaqamColors.Obsidian
+                                    0.0f to MaqamColors.Obsidian.copy(alpha = 0.72f),
+                                    0.28f to Color.Transparent,
+                                    0.62f to MaqamColors.Obsidian.copy(alpha = 0.25f),
+                                    1.0f to MaqamColors.Obsidian
                                 )
                             )
                     )
 
-                    // Top bar overlay
+                    // Top floating editorial header
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .statusBarsPadding()
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -259,28 +327,44 @@ fun HomeScreen(
                                 Text("MAQAM", style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            TextButton(onClick = onToggleLang) {
-                                Text(if (lang == "ar") "EN" else "عربي", color = MaqamColors.Champagne)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                color = MaqamColors.Obsidian.copy(alpha = 0.50f),
+                                border = BorderStroke(1.dp, MaqamColors.LineStrong),
+                                shape = RoundedCornerShape(2.dp)
+                            ) {
+                                TextButton(
+                                    onClick = onToggleLang,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Text(if (lang == "ar") "EN" else "عربي", color = MaqamColors.Champagne, style = MaterialTheme.typography.labelSmall)
+                                }
                             }
-                            IconButton(onClick = onOpenNotifications) {
-                                Box {
-                                    Icon(Icons.Outlined.Notifications, contentDescription = tr(lang, "الإشعارات", "Notifications"), tint = MaqamColors.InkLight)
-                                    if (unreadCount > 0) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .size(8.dp)
-                                                .clip(RoundedCornerShape(50))
-                                                .background(MaqamColors.Bronze)
-                                        )
+                            Surface(
+                                color = MaqamColors.Obsidian.copy(alpha = 0.50f),
+                                border = BorderStroke(1.dp, MaqamColors.LineStrong),
+                                shape = RoundedCornerShape(2.dp)
+                            ) {
+                                IconButton(onClick = onOpenNotifications, modifier = Modifier.size(34.dp)) {
+                                    Box {
+                                        Icon(Icons.Outlined.Notifications, contentDescription = tr(lang, "الإشعارات", "Notifications"), tint = MaqamColors.InkLight, modifier = Modifier.size(18.dp))
+                                        if (unreadCount > 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .size(7.dp)
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(MaqamColors.Bronze)
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
 
-                    // Bottom hero copy + Daylight switcher + CTAs
+                    // Bottom hero typography + daylight chips + primary CTAs
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
@@ -288,62 +372,95 @@ fun HomeScreen(
                             .padding(horizontal = 20.dp, vertical = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = tr(lang, "رأس السَّديم · مساكن الجرف الساحلي (تصوري)", "RAS AL-SADEEM · CONCEPTUAL CLIFFSIDE"),
-                            style = MaterialTheme.typography.labelSmall
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(modifier = Modifier.width(20.dp).height(1.dp).background(MaqamColors.Bronze))
+                            Text(
+                                text = tr(lang, "رأس السَّديم · مساكن الجرف الساحلي", "RAS AL-SADEEM · CLIFFSIDE SANCTUARIES"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaqamColors.Champagne
+                            )
+                        }
                         Text(
                             text = tr(lang, "حيث يسكن الضوء في الحجر", "Where Light Inhabits Stone"),
-                            style = MaterialTheme.typography.displayLarge
+                            style = MaterialTheme.typography.displayLarge,
+                            color = MaqamColors.InkLight
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.horizontalScroll(rememberScrollState())
                         ) {
-                            daylightModes.forEachIndexed { idx, (_, label, _) ->
+                            daylightModes.forEachIndexed { idx, (_, label, clock) ->
+                                val selected = selectedLight == idx
                                 FilterChip(
-                                    selected = selectedLight == idx,
+                                    selected = selected,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         selectedLight = idx
                                     },
-                                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                    label = {
+                                        Text(
+                                            "$label · $clock",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (selected) MaqamColors.Champagne else MaqamColors.InkMuted
+                                        )
+                                    },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaqamColors.Bronze.copy(alpha = 0.28f),
-                                        selectedLabelColor = MaqamColors.Champagne,
-                                        containerColor = MaqamColors.Obsidian.copy(alpha = 0.65f),
-                                        labelColor = MaqamColors.InkMuted
+                                        selectedContainerColor = MaqamColors.Bronze.copy(alpha = 0.24f),
+                                        containerColor = MaqamColors.Obsidian.copy(alpha = 0.62f)
                                     ),
                                     border = FilterChipDefaults.filterChipBorder(
                                         enabled = true,
-                                        selected = selectedLight == idx,
+                                        selected = selected,
                                         borderColor = MaqamColors.LineStrong,
                                         selectedBorderColor = MaqamColors.Bronze
                                     )
                                 )
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp)) {
                             Button(
                                 onClick = onOpenExplore,
-                                colors = ButtonDefaults.buttonColors(containerColor = MaqamColors.Bronze, contentColor = MaqamColors.Obsidian),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaqamColors.Bronze,
+                                    contentColor = MaqamColors.Obsidian
+                                ),
                                 shape = RoundedCornerShape(2.dp),
-                                modifier = Modifier.weight(1f).height(46.dp)
+                                modifier = Modifier.weight(1f).height(48.dp)
                             ) {
-                                Text(tr(lang, "استكشف المساكن", "Explore Residences"), fontWeight = FontWeight.SemiBold)
+                                Text(tr(lang, "استكشف المساكن", "Explore Residences"), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                             }
                             OutlinedButton(
                                 onClick = onOpenVideoReel,
                                 border = BorderStroke(1.dp, MaqamColors.LineStrong),
                                 shape = RoundedCornerShape(2.dp),
-                                modifier = Modifier.height(46.dp)
+                                modifier = Modifier.height(48.dp)
                             ) {
                                 Icon(Icons.Outlined.PlayCircle, contentDescription = null, tint = MaqamColors.Champagne, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(tr(lang, "الفيلم", "Film"), color = MaqamColors.InkLight)
+                                Text(tr(lang, "الفيلم", "Film"), color = MaqamColors.InkLight, style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
+                }
+            }
+
+            // Editorial metrics strip
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .border(BorderStroke(0.5.dp, MaqamColors.LineSubtle))
+                        .background(MaqamColors.Basalt)
+                        .padding(vertical = 14.dp, horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    EditorialStat("44", tr(lang, "مسكناً محدوداً", "Residences"))
+                    Box(modifier = Modifier.width(1.dp).height(26.dp).background(MaqamColors.LineSubtle))
+                    EditorialStat("\u2066285–840\u2069", tr(lang, "متر مربع", "Sq. Meters"))
+                    Box(modifier = Modifier.width(1.dp).height(26.dp).background(MaqamColors.LineSubtle))
+                    EditorialStat("270°", tr(lang, "إطلالة بحرية", "Sea Panorama"))
                 }
             }
 
@@ -368,7 +485,7 @@ fun HomeScreen(
                 }
             }
 
-            // Quick Actions Strip (3D Masterplan + Virtual Tour + Book Tour)
+            // Quick Actions Strip
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
@@ -376,15 +493,15 @@ fun HomeScreen(
                 ) {
                     QuickActionTile(
                         icon = Icons.Outlined.ViewInAr,
-                        title = tr(lang, "مجسم ٣D", "3D Maquette"),
-                        subtitle = tr(lang, "مخطط تفاعلي", "Interactive"),
+                        title = tr(lang, "المجسم المعماري", "3D Filament"),
+                        subtitle = tr(lang, "ثلاثي الأبعاد", "PBR Maquette"),
                         onClick = onOpenMasterplan,
                         modifier = Modifier.weight(1f)
                     )
                     QuickActionTile(
                         icon = Icons.Outlined.Panorama,
                         title = tr(lang, "جولة داخلية", "Tour"),
-                        subtitle = tr(lang, "غرف وخامات", "Rooms & stone"),
+                        subtitle = tr(lang, "غرف وخامات", "Interiors"),
                         onClick = onOpenVirtualTour,
                         modifier = Modifier.weight(1f)
                     )
@@ -408,16 +525,17 @@ fun HomeScreen(
 
             item {
                 if (projects.isEmpty()) {
-                    SkeletonBlock(height = 200.dp, modifier = Modifier.padding(horizontal = 16.dp))
+                    SkeletonBlock(height = 220.dp, modifier = Modifier.padding(horizontal = 16.dp))
                 } else {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         items(projects, key = { it.slug }) { proj ->
+                            val fallbackRes = fallbackCollectionImages[proj.slug] ?: R.drawable.ext_cliff_profile
                             Column(
                                 modifier = Modifier
-                                    .width(268.dp)
+                                    .width(276.dp)
                                     .clip(RoundedCornerShape(2.dp))
                                     .background(MaqamColors.Basalt)
                                     .border(1.dp, MaqamColors.LineSubtle, RoundedCornerShape(2.dp))
@@ -425,14 +543,16 @@ fun HomeScreen(
                             ) {
                                 AsyncImage(
                                     model = proj.heroImage,
+                                    placeholder = painterResource(fallbackRes),
+                                    error = painterResource(fallbackRes),
                                     contentDescription = tr(lang, proj.nameAr, proj.nameEn),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)
                                 )
-                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(tr(lang, proj.nameAr, proj.nameEn), style = MaterialTheme.typography.titleLarge)
-                                    Text(tr(lang, proj.taglineAr, proj.taglineEn), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
-                                    Spacer(Modifier.height(4.dp))
+                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(tr(lang, proj.nameAr, proj.nameEn), style = MaterialTheme.typography.headlineMedium, color = MaqamColors.InkLight, maxLines = 1)
+                                    Text(tr(lang, proj.taglineAr, proj.taglineEn), style = MaterialTheme.typography.bodyMedium, color = MaqamColors.InkMuted, maxLines = 2)
+                                    HorizontalDivider(color = MaqamColors.LineSubtle, modifier = Modifier.padding(vertical = 4.dp))
                                     Text(
                                         text = "${tr(lang, "تبدأ من", "From")} ${formatUsd(proj.startingPrice)}",
                                         style = MaterialTheme.typography.labelLarge,
@@ -447,7 +567,7 @@ fun HomeScreen(
 
             // Featured Residences
             item {
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(26.dp))
                 SectionHeader(
                     eyebrow = tr(lang, "مساكن مختارة", "FEATURED RESIDENCES"),
                     title = tr(lang, "نماذج متاحة للاستكشاف", "Available Sanctuaries")
@@ -461,7 +581,7 @@ fun HomeScreen(
             // Materials Palette
             if (materials.isNotEmpty()) {
                 item {
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(26.dp))
                     SectionHeader(
                         eyebrow = tr(lang, "لوحة الخامات", "MATERIALITY"),
                         title = tr(lang, "حجر، برونز، بلوط مدخّن", "Stone, Bronze & Smoked Oak")
@@ -471,21 +591,24 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(materials, key = { it.slug }) { mat ->
+                            val matFallback = fallbackMatImages[mat.slug] ?: R.drawable.mat_travertine_detail
                             Column(
                                 modifier = Modifier
-                                    .width(190.dp)
+                                    .width(196.dp)
                                     .background(MaqamColors.Basalt)
                                     .border(1.dp, MaqamColors.LineSubtle, RoundedCornerShape(2.dp))
                             ) {
                                 AsyncImage(
                                     model = mat.image,
+                                    placeholder = painterResource(matFallback),
+                                    error = painterResource(matFallback),
                                     contentDescription = tr(lang, mat.nameAr, mat.nameEn),
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxWidth().height(110.dp)
+                                    modifier = Modifier.fillMaxWidth().height(116.dp)
                                 )
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(tr(lang, mat.nameAr, mat.nameEn), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                                    Text(tr(lang, mat.finishAr, mat.finishEn), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(tr(lang, mat.nameAr, mat.nameEn), style = MaterialTheme.typography.titleMedium, color = MaqamColors.InkLight, maxLines = 1)
+                                    Text(tr(lang, mat.finishAr, mat.finishEn), style = MaterialTheme.typography.bodyMedium, color = MaqamColors.InkMuted, maxLines = 2)
                                 }
                             }
                         }
@@ -495,22 +618,23 @@ fun HomeScreen(
 
             // Conceptual Showcase Disclaimer
             item {
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(26.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                         .border(1.dp, MaqamColors.LineStrong, RoundedCornerShape(2.dp))
                         .background(MaqamColors.Basalt)
-                        .padding(14.dp)
+                        .padding(16.dp)
                 ) {
                     Text(
                         text = tr(
                             lang,
-                            "مشروع تجريبي تصوري: جميع العقارات والأسعار والمخططات والصور نموذج عرض رقمي وليست عروضاً عقارية حقيقية للبيع.",
-                            "Conceptual Showcase: All properties, prices, plans, and visuals are fictional demonstration assets, not live real estate offerings."
+                            "مشروع تجريبي تصوري: جميع العقارات والأسعار والمخططات والنموذج ثلاثي الأبعاد نموذج عرض معماري رقمي وليست عروضاً عقارية حقيقية للبيع.",
+                            "Conceptual Showcase: All properties, pricing, plans, and 3D models are fictional architectural demonstrations, not live real estate offerings."
                         ),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaqamColors.InkMuted
                     )
                 }
             }
@@ -519,8 +643,16 @@ fun HomeScreen(
 }
 
 @Composable
+private fun EditorialStat(value: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, style = MaterialTheme.typography.titleLarge, color = MaqamColors.Champagne)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaqamColors.InkMuted)
+    }
+}
+
+@Composable
 private fun QuickActionTile(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -532,12 +664,12 @@ private fun QuickActionTile(
             .background(MaqamColors.Basalt)
             .border(1.dp, MaqamColors.LineStrong, RoundedCornerShape(2.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 10.dp),
+            .padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = MaqamColors.Bronze, modifier = Modifier.size(18.dp))
-        Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Icon(icon, contentDescription = null, tint = MaqamColors.Bronze, modifier = Modifier.size(20.dp))
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaqamColors.InkLight, maxLines = 1)
         Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaqamColors.InkMuted, maxLines = 1)
     }
 }
@@ -548,8 +680,11 @@ fun SectionHeader(eyebrow: String, title: String) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(eyebrow, style = MaterialTheme.typography.labelSmall)
-        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(modifier = Modifier.width(18.dp).height(1.dp).background(MaqamColors.Bronze))
+            Text(eyebrow, style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
+        }
+        Text(title, style = MaterialTheme.typography.headlineLarge, color = MaqamColors.InkLight)
     }
 }
 
@@ -563,24 +698,32 @@ fun FeaturedUnitRow(lang: String, unit: UnitEntity, onClick: () -> Unit) {
             .background(MaqamColors.Basalt)
             .border(1.dp, MaqamColors.LineSubtle, RoundedCornerShape(2.dp))
             .clickable(onClick = onClick)
-            .padding(10.dp),
+            .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val fallback = localDrawableForImage(unit.heroImage)
         AsyncImage(
             model = unit.heroImage,
+            placeholder = painterResource(fallback),
+            error = painterResource(fallback),
             contentDescription = tr(lang, unit.titleAr, unit.titleEn),
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(92.dp).clip(RoundedCornerShape(2.dp))
+            modifier = Modifier.size(96.dp).clip(RoundedCornerShape(2.dp))
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(unit.code, style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
+                Text("\u2066${unit.code}\u2069", style = MaterialTheme.typography.labelSmall, color = MaqamColors.Bronze)
                 StatusPill(lang, unit.status)
             }
-            Text(tr(lang, unit.titleAr, unit.titleEn), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            Text("${unit.areaSqm} m² · ${unit.bedrooms} BR", style = MaterialTheme.typography.bodyMedium)
-            Text(formatUsd(unit.price), style = MaterialTheme.typography.titleMedium, color = MaqamColors.Champagne)
+            Text(tr(lang, unit.titleAr, unit.titleEn), style = MaterialTheme.typography.titleMedium, color = MaqamColors.InkLight, maxLines = 1)
+            Text(
+                if (lang == "ar") "${unit.areaSqm} م² · ${unit.bedrooms} غرف · ${unit.bathrooms} حمامات"
+                else "${unit.areaSqm} m² · ${unit.bedrooms} BR · ${unit.bathrooms} BA",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaqamColors.InkMuted
+            )
+            Text("\u2066${formatUsd(unit.price)}\u2069", style = MaterialTheme.typography.titleMedium, color = MaqamColors.Champagne)
         }
     }
 }

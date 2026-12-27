@@ -109,8 +109,8 @@ class MaqamLogicUnitTest {
     @Test
     fun buildConfig_targetsProductionHttpsAndPreservesPackageId() {
         assertEquals("run.cloud.maqama.app", BuildConfig.APPLICATION_ID)
-        assertEquals(4, BuildConfig.VERSION_CODE)
-        assertEquals("5.0.0", BuildConfig.VERSION_NAME)
+        assertEquals(5, BuildConfig.VERSION_CODE)
+        assertEquals("5.1.0", BuildConfig.VERSION_NAME)
         assertTrue(BuildConfig.API_BASE_URL.startsWith("https://"))
     }
 }

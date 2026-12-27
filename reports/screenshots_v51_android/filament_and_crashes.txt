@@ -1,0 +1,15 @@
+--------- beginning of main
+12-27 14:04:37.533  3596  3596 I Filament: FEngine (64 bits) created at 0x7c63c299e670 (threading is enabled)
+12-27 14:04:37.534  3596  5408 D Filament: Using ASurfaceTexture
+12-27 14:04:37.539  3596  5408 I Filament: FEngine resolved backend: OpenGL
+12-27 14:04:37.569  3596  5408 V Filament: [Google (Google Inc.)], [Android Emulator OpenGL ES Translator (Google SwiftShader)], [OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)], [OpenGL ES GLSL ES 3.00]
+12-27 14:04:37.580  3596  5408 V Filament: Feature level: 1
+12-27 14:04:37.580  3596  5408 V Filament: Active workarounds: 
+12-27 14:04:37.584  3596  3596 I Filament: Backend feature level: 1
+12-27 14:04:37.584  3596  3596 I Filament: FEngine feature level: 1
+12-27 14:04:37.711  3596  3596 I MaqamFilament: Controller init softwareMode=true texAvailable=false size=0x0
+12-27 14:04:37.881  3596  3596 I MaqamFilament: Loaded maqam-estate.glb entities=209, floorNodes=7, emissive=15
+12-27 14:04:38.937  3596  3596 I MaqamFilament: Focused zone=all eye=(-0.5389918,0.4799492,0.93356115)
+12-27 14:04:39.061  3596  3596 I MaqamFilament: Rendered frame #1 size=1080x1050
+12-27 14:04:40.523  3596  3596 I MaqamFilament: Rendered frame #10 size=1080x1050
+12-27 14:04:43.472  3596  3596 I MaqamFilament: Rendered frame #30 size=1080x1050
