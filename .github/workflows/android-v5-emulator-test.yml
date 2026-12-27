@@ -58,65 +58,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -cores 4
-          script: |
-            set -e
-            mkdir -p emulator-evidence
-            dismiss_anr() {
-              if adb shell uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1; then
-                if adb shell grep -q "isn't responding" /data/local/tmp/ui.xml 2>/dev/null; then
-                  echo "Dismissing system ANR dialog..."
-                  WAIT_XY=$(adb shell cat /data/local/tmp/ui.xml | python3 -c "import sys,re,xml.etree.ElementTree as ET; r=ET.fromstring(sys.stdin.read()); b=[re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n.attrib.get('bounds','')) for n in r.iter('node') if n.attrib.get('text') in ('Wait','Close app')]; m=next((x for x in b if x),None); print(f'{(int(m[1])+int(m[3]))//2} {(int(m[2])+int(m[4]))//2}' if m else '')" 2>/dev/null || true)
-                  if [ -n "$WAIT_XY" ]; then
-                    echo "Tapping ANR button at $WAIT_XY"
-                    adb shell input tap $WAIT_XY
-                    sleep 2
-                  else
-                    adb shell input tap 540 1365
-                    sleep 2
-                  fi
-                fi
-              fi
-            }
-            sleep 10
-            dismiss_anr
-            adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -W -n run.cloud.maqama.app/.MainActivity
-            sleep 6
-            dismiss_anr
-            adb shell dumpsys window | grep -E "mCurrentFocus" || true
-            adb exec-out screencap -p > emulator-evidence/01_onboarding.png
-            adb shell input tap 129 235
-            sleep 6
-            dismiss_anr
-            adb exec-out screencap -p > emulator-evidence/02_home.png
-            adb shell input tap 756 2210
-            sleep 5
-            dismiss_anr
-            adb exec-out screencap -p > emulator-evidence/03_explore.png
-            adb shell input tap 324 2210
-            sleep 3
-            adb exec-out screencap -p > emulator-evidence/04_favorites.png
-            adb shell input tap 108 2210
-            sleep 3
-            adb exec-out screencap -p > emulator-evidence/05_settings.png
-            adb shell dumpsys gfxinfo run.cloud.maqama.app > emulator-evidence/gfxinfo_ui.txt || true
-            adb shell screenrecord --time-limit 18 --bit-rate 2000000 /data/local/tmp/maqam_v51.mp4 &
-            sleep 1
-            adb shell input tap 540 2210
-            sleep 10
-            dismiss_anr
-            adb exec-out screencap -p > emulator-evidence/06_filament_3d_golden.png
-            adb shell input swipe 320 1050 740 980 700
-            sleep 5
-            adb exec-out screencap -p > emulator-evidence/07_filament_3d_orbited.png
-            adb logcat -d -s AndroidRuntime:E FATAL:* MaqamFilament:* Filament:* > emulator-evidence/filament_and_crashes.txt || true
-            adb shell dumpsys meminfo run.cloud.maqama.app > emulator-evidence/meminfo.txt || true
-            adb shell dumpsys gfxinfo run.cloud.maqama.app > emulator-evidence/gfxinfo_3d.txt || true
-            adb shell pkill -INT screenrecord || true
-            sleep 2
-            adb pull /data/local/tmp/maqam_v51.mp4 emulator-evidence/maqam_v51.mp4 || true
-            ls -lh emulator-evidence/
+          script: bash scripts/ci_emulator_capture.sh
 
       - name: Upload V5.1 screenshots, MP4 video & logs
         if: always()
