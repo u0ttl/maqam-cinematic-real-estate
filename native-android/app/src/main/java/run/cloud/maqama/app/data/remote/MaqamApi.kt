@@ -6,6 +6,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import run.cloud.maqama.app.BuildConfig
@@ -31,10 +32,16 @@ interface MaqamApi {
     suspend fun getContent(): Map<String, LocalizedPairDto>
 
     @POST("api/inquiries")
-    suspend fun submitInquiry(@Body request: InquiryRequestDto): SubmissionResponseDto
+    suspend fun submitInquiry(
+        @Body request: InquiryRequestDto,
+        @Header("Idempotency-Key") idempotencyKey: String? = null
+    ): SubmissionResponseDto
 
     @POST("api/tours")
-    suspend fun submitTour(@Body request: TourRequestDto): SubmissionResponseDto
+    suspend fun submitTour(
+        @Body request: TourRequestDto,
+        @Header("Idempotency-Key") idempotencyKey: String? = null
+    ): SubmissionResponseDto
 
     @GET("release.json")
     suspend fun getReleaseManifest(): ReleaseManifestDto

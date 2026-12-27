@@ -69,7 +69,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toast, setToast] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [remoteLoadedForUid, setRemoteLoadedForUid] = useState<string | null>(null);
   const skipNextRemoteSyncRef = useRef(false);
+
+  const readGuestList = (key: string, max: number): string[] => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(parsed) ? parsed.slice(0, max) : [];
+    } catch {
+      return [];
+    }
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -93,13 +103,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
+  // Persist guest shortlist to localStorage only when signed out (never pollute guest storage with account A data!)
   useEffect(() => {
+    if (!authReady || user) return;
     localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
-  }, [favorites]);
+  }, [authReady, user, favorites]);
 
   useEffect(() => {
+    if (!authReady || user) return;
     localStorage.setItem(CMP_KEY, JSON.stringify(compareList));
-  }, [compareList]);
+  }, [authReady, user, compareList]);
 
   // Listen to Firebase Auth state and attach owner-only Firestore shortlist listener when signed in
   useEffect(() => {
@@ -107,24 +120,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubAuth = onAuthStateChanged(auth, (u) => {
       unsubDoc?.();
       unsubDoc = null;
+      setRemoteLoadedForUid(null);
       setUser(u);
       setAuthReady(true);
 
-      if (!u) return;
+      if (!u) {
+        // Restore guest local shortlist cleanly so account A data never leaks to guest or account B
+        setFavorites(readGuestList(FAV_KEY, 50));
+        setCompareList(readGuestList(CMP_KEY, 3));
+        return;
+      }
 
       const userRef = doc(db, 'users', u.uid);
       unsubDoc = onSnapshot(
         userRef,
         (snap) => {
-          if (!snap.exists()) return;
+          if (!snap.exists()) {
+            // New account: mark remote loaded with clean empty shortlist (no silent overwrite of other accounts)
+            skipNextRemoteSyncRef.current = true;
+            setFavorites([]);
+            setCompareList([]);
+            setRemoteLoadedForUid(u.uid);
+            return;
+          }
           const data = snap.data();
           skipNextRemoteSyncRef.current = true;
-          if (Array.isArray(data?.favorites)) {
-            setFavorites(data.favorites.slice(0, 50));
-          }
-          if (Array.isArray(data?.compareList)) {
-            setCompareList(data.compareList.slice(0, 3));
-          }
+          setFavorites(Array.isArray(data?.favorites) ? data.favorites.slice(0, 50) : []);
+          setCompareList(Array.isArray(data?.compareList) ? data.compareList.slice(0, 3) : []);
+          setRemoteLoadedForUid(u.uid);
         },
         (err) => {
           try {
@@ -144,7 +167,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const persistUserShortlist = async (nextFavs: string[], nextCompare: string[]) => {
     const u = auth.currentUser;
-    if (!u) return;
+    if (!u || remoteLoadedForUid !== u.uid) return;
     const uniqueFavs = Array.from(new Set(nextFavs)).slice(0, 50);
     const uniqueCompare = Array.from(new Set(nextCompare)).slice(0, 3);
     try {
@@ -164,13 +187,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || remoteLoadedForUid !== user.uid) return;
     if (skipNextRemoteSyncRef.current) {
       skipNextRemoteSyncRef.current = false;
       return;
     }
     void persistUserShortlist(favorites, compareList);
-  }, [user, favorites, compareList]);
+  }, [user, remoteLoadedForUid, favorites, compareList]);
 
   const refreshContent = async () => {
     try {
@@ -188,12 +211,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const signInGoogle = async () => {
     const cred = await signInWithGooglePopup();
     if (!cred) return null;
-    await persistUserShortlist(favorites, compareList);
+    // Do NOT overwrite remote Firestore shortlist on sign-in before onSnapshot completes!
     return cred.user;
   };
 
   const signOutGoogle = async () => {
     await signOutFirebase();
+    setRemoteLoadedForUid(null);
+    setFavorites(readGuestList(FAV_KEY, 50));
+    setCompareList(readGuestList(CMP_KEY, 3));
     showToast(lang === 'ar' ? 'تم تسجيل الخروج' : 'Signed out');
   };
 

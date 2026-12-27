@@ -111,7 +111,16 @@ data class PendingRequestEntity(
     val summaryAr: String,
     val summaryEn: String,
     val createdAtMs: Long,
-    val status: String = "pending" // "pending" | "synced" | "failed"
+    /**
+     * Explicit outbox lifecycle states:
+     * "saved_local" | "sending" | "received" | "needs_correction" | "confirmed"
+     * (Legacy v1 rows "pending"/"synced"/"failed" are migrated cleanly in MIGRATION_1_2.)
+     */
+    val status: String = "saved_local",
+    val serverId: Int? = null,
+    val attempts: Int = 0,
+    val lastError: String = "",
+    val updatedAtMs: Long = createdAtMs
 )
 
 @Entity(tableName = "notifications")
@@ -133,6 +142,9 @@ interface MaqamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertProjects(items: List<ProjectEntity>)
 
+    @Query("DELETE FROM projects WHERE slug NOT IN (:keepSlugs)")
+    suspend fun deleteProjectsNotIn(keepSlugs: List<String>)
+
     @Query("SELECT * FROM units ORDER BY price ASC")
     fun observeUnits(): Flow<List<UnitEntity>>
 
@@ -142,11 +154,17 @@ interface MaqamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertUnits(items: List<UnitEntity>)
 
+    @Query("DELETE FROM units WHERE code NOT IN (:keepCodes)")
+    suspend fun deleteUnitsNotIn(keepCodes: List<String>)
+
     @Query("SELECT * FROM amenities ORDER BY sortOrder ASC")
     fun observeAmenities(): Flow<List<AmenityEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAmenities(items: List<AmenityEntity>)
+
+    @Query("DELETE FROM amenities WHERE slug NOT IN (:keepSlugs)")
+    suspend fun deleteAmenitiesNotIn(keepSlugs: List<String>)
 
     @Query("SELECT * FROM materials ORDER BY sortOrder ASC")
     fun observeMaterials(): Flow<List<MaterialEntity>>
@@ -154,7 +172,10 @@ interface MaqamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertMaterials(items: List<MaterialEntity>)
 
-    @Query("SELECT * FROM pending_requests WHERE status = 'pending' ORDER BY createdAtMs ASC")
+    @Query("DELETE FROM materials WHERE slug NOT IN (:keepSlugs)")
+    suspend fun deleteMaterialsNotIn(keepSlugs: List<String>)
+
+    @Query("SELECT * FROM pending_requests WHERE status IN ('pending', 'saved_local', 'sending') ORDER BY createdAtMs ASC")
     suspend fun getPendingRequests(): List<PendingRequestEntity>
 
     @Query("SELECT * FROM pending_requests ORDER BY createdAtMs DESC")
@@ -166,8 +187,11 @@ interface MaqamDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPendingRequest(item: PendingRequestEntity): Long
 
-    @Query("UPDATE pending_requests SET status = :status WHERE localId = :id")
-    suspend fun updatePendingStatus(id: Long, status: String)
+    @Query("UPDATE pending_requests SET status = :status, updatedAtMs = :nowMs, lastError = :lastError, attempts = :attempts WHERE localId = :id")
+    suspend fun updateOutboxState(id: Long, status: String, attempts: Int, lastError: String, nowMs: Long)
+
+    @Query("UPDATE pending_requests SET status = :status, serverId = :serverId, summaryAr = :summaryAr, summaryEn = :summaryEn, lastError = '', updatedAtMs = :nowMs WHERE localId = :id")
+    suspend fun markOutboxReceived(id: Long, status: String, serverId: Int, summaryAr: String, summaryEn: String, nowMs: Long)
 
     @Query("SELECT * FROM notifications ORDER BY createdAtMs DESC")
     fun observeNotifications(): Flow<List<NotificationEntity>>
@@ -191,8 +215,8 @@ interface MaqamDao {
         PendingRequestEntity::class,
         NotificationEntity::class
     ],
-    version = 1,
-    exportSchema = false
+    version = 2,
+    exportSchema = true
 )
 abstract class MaqamDatabase : RoomDatabase() {
     abstract fun dao(): MaqamDao
@@ -201,6 +225,19 @@ abstract class MaqamDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: MaqamDatabase? = null
 
+        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE pending_requests ADD COLUMN serverId INTEGER")
+                db.execSQL("ALTER TABLE pending_requests ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE pending_requests ADD COLUMN lastError TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE pending_requests ADD COLUMN updatedAtMs INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE pending_requests SET updatedAtMs = createdAtMs")
+                db.execSQL("UPDATE pending_requests SET status = 'saved_local' WHERE status = 'pending'")
+                db.execSQL("UPDATE pending_requests SET status = 'received' WHERE status = 'synced'")
+                db.execSQL("UPDATE pending_requests SET status = 'needs_correction' WHERE status = 'failed'")
+            }
+        }
+
         fun getInstance(context: Context): MaqamDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -208,10 +245,11 @@ abstract class MaqamDatabase : RoomDatabase() {
                     MaqamDatabase::class.java,
                     "maqam_native.db"
                 )
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(MIGRATION_1_2)
                     .build()
                     .also { INSTANCE = it }
             }
         }
     }
 }
+

@@ -250,10 +250,18 @@ export const Maqam3DScene: React.FC<{
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFShadowMap;
         renderer.domElement.className = 'viewer-3d-canvas';
-        renderer.domElement.addEventListener('webglcontextlost', (e) => {
+        const onContextLost = (e: Event) => {
           e.preventDefault();
+          cancelAnimationFrame(rafId);
           setWebglFailed(true);
-        });
+        };
+        const onContextRestored = () => {
+          if (!disposed) {
+            setWebglFailed(false);
+          }
+        };
+        renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+        renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
@@ -802,6 +810,7 @@ export const Maqam3DScene: React.FC<{
 
         const targetColor = new THREE.Color();
         const targetVec = new THREE.Vector3();
+        const targetLookVec = new THREE.Vector3();
         const clock = new THREE.Clock();
 
         setLoading(false);
@@ -847,7 +856,7 @@ export const Maqam3DScene: React.FC<{
             controls.target.lerp(lookSpline.getPointAt(pT), Math.min(1, dt * 6));
           } else if (camTargetGoal.current) {
             camera.position.lerp(targetVec.set(...camTargetGoal.current.pos), Math.min(1, dt * 3.5));
-            controls.target.lerp(new THREE.Vector3(...camTargetGoal.current.target), Math.min(1, dt * 3.5));
+            controls.target.lerp(targetLookVec.set(...camTargetGoal.current.target), Math.min(1, dt * 3.5));
             if (camera.position.distanceTo(targetVec.set(...camTargetGoal.current.pos)) < 0.25) {
               camTargetGoal.current = null;
             }
@@ -867,15 +876,20 @@ export const Maqam3DScene: React.FC<{
           controls.removeEventListener('start', onStart);
           renderer.domElement.removeEventListener('pointerdown', onPointerDown);
           renderer.domElement.removeEventListener('pointerup', onPointerUp);
+          renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+          renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
           controls.dispose();
           travTex.dispose();
           basaltTex.dispose();
           oakTex.dispose();
           scene.traverse((obj) => {
-            if (obj instanceof THREE.Mesh) {
-              obj.geometry.dispose();
-              if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-              else obj.material.dispose();
+            if (obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.Line) {
+              obj.geometry?.dispose();
+              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              for (const mat of mats) {
+                if (!mat) continue;
+                mat.dispose();
+              }
             }
           });
           renderer.dispose();

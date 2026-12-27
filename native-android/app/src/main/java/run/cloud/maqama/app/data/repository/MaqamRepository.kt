@@ -3,10 +3,12 @@ package run.cloud.maqama.app.data.repository
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import androidx.room.withTransaction
 import com.google.gson.Gson
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import retrofit2.HttpException
 import run.cloud.maqama.app.data.local.AmenityEntity
 import run.cloud.maqama.app.data.local.AppPrefsState
 import run.cloud.maqama.app.data.local.MaqamDatabase
@@ -21,13 +23,29 @@ import run.cloud.maqama.app.data.remote.NetworkClient
 import run.cloud.maqama.app.data.remote.ReleaseManifestDto
 import run.cloud.maqama.app.data.remote.TourRequestDto
 import run.cloud.maqama.app.sync.PendingSyncWorker
-import java.security.MessageDigest
+import java.util.UUID
 
 sealed class SubmitOutcome {
-    data class Confirmed(val serverId: Int, val status: String) : SubmitOutcome()
-    data object QueuedOffline : SubmitOutcome()
+    data class Received(val serverId: Int, val status: String, val idempotencyKey: String) : SubmitOutcome()
+    data class QueuedOffline(val idempotencyKey: String) : SubmitOutcome()
+    data class NeedsCorrection(val messageAr: String, val messageEn: String, val code: Int) : SubmitOutcome()
     data object DuplicatePrevented : SubmitOutcome()
     data class Failed(val messageAr: String, val messageEn: String) : SubmitOutcome()
+}
+
+/**
+ * Classifies an HTTP status code from the submission API into retry vs terminal correction.
+ */
+enum class RetryDisposition {
+    RECEIVED,
+    RETRY_WITH_BACKOFF,
+    NEEDS_CORRECTION
+}
+
+fun classifyHttpCode(httpCode: Int): RetryDisposition = when {
+    httpCode in 200..299 -> RetryDisposition.RECEIVED
+    httpCode == 408 || httpCode == 429 || httpCode in 500..599 -> RetryDisposition.RETRY_WITH_BACKOFF
+    else -> RetryDisposition.NEEDS_CORRECTION
 }
 
 class MaqamRepository(
@@ -61,8 +79,8 @@ class MaqamRepository(
         if (currentNotifCount == 0) {
             dao.insertNotification(
                 NotificationEntity(
-                    titleAr = "مرحباً بك في مَقَام V5 الأصلي",
-                    titleEn = "Welcome to MAQAM V5 Native",
+                    titleAr = "مرحباً بك في مَقَام V5.1",
+                    titleEn = "Welcome to MAQAM V5.1",
                     bodyAr = "هذا التطبيق يعرض نموذجاً عقارياً سينمائياً تصورياً متزامناً مع الخادم الحي maqama.cloud.run.",
                     bodyEn = "Conceptual cinematic real estate showcase synced live with maqama.cloud.run.",
                     createdAtMs = System.currentTimeMillis()
@@ -71,6 +89,12 @@ class MaqamRepository(
         }
     }
 
+    /**
+     * Full-snapshot atomic catalog reconciliation inside a single Room transaction.
+     * If any network call fails, nothing is written (no partial inconsistent state).
+     * When all four snapshots succeed, stale removed rows are pruned only if the server
+     * snapshot for that collection is non-empty (prevents wiping cache on accidental empty payload).
+     */
     suspend fun refreshCatalog(): Result<Unit> = runCatching {
         coroutineScope {
             val projDeferred = async { api.getProjects() }
@@ -83,7 +107,7 @@ class MaqamRepository(
             val amenitiesDto = amenitiesDeferred.await()
             val materialsDto = materialsDeferred.await()
 
-            dao.upsertProjects(projectsDto.map {
+            val projectEntities = projectsDto.map {
                 ProjectEntity(
                     slug = it.slug,
                     id = it.id,
@@ -109,9 +133,9 @@ class MaqamRepository(
                     masterplanY = it.masterplanY,
                     sortOrder = it.sortOrder
                 )
-            })
+            }
 
-            dao.upsertUnits(unitsDto.map {
+            val unitEntities = unitsDto.map {
                 UnitEntity(
                     code = it.code,
                     id = it.id,
@@ -140,9 +164,9 @@ class MaqamRepository(
                     featuresJson = gson.toJson(it.features),
                     modelZone = it.modelZone
                 )
-            })
+            }
 
-            dao.upsertAmenities(amenitiesDto.map {
+            val amenityEntities = amenitiesDto.map {
                 AmenityEntity(
                     slug = it.slug,
                     id = it.id,
@@ -157,9 +181,9 @@ class MaqamRepository(
                     image = NetworkClient.resolveMediaUrl(it.image),
                     sortOrder = it.sortOrder
                 )
-            })
+            }
 
-            dao.upsertMaterials(materialsDto.map {
+            val materialEntities = materialsDto.map {
                 MaterialEntity(
                     slug = it.slug,
                     id = it.id,
@@ -175,132 +199,202 @@ class MaqamRepository(
                     image = NetworkClient.resolveMediaUrl(it.image),
                     sortOrder = it.sortOrder
                 )
-            })
+            }
+
+            db.withTransaction {
+                if (projectEntities.isNotEmpty()) {
+                    dao.upsertProjects(projectEntities)
+                    dao.deleteProjectsNotIn(projectEntities.map { it.slug })
+                }
+                if (unitEntities.isNotEmpty()) {
+                    dao.upsertUnits(unitEntities)
+                    dao.deleteUnitsNotIn(unitEntities.map { it.code })
+                }
+                if (amenityEntities.isNotEmpty()) {
+                    dao.upsertAmenities(amenityEntities)
+                    dao.deleteAmenitiesNotIn(amenityEntities.map { it.slug })
+                }
+                if (materialEntities.isNotEmpty()) {
+                    dao.upsertMaterials(materialEntities)
+                    dao.deleteMaterialsNotIn(materialEntities.map { it.slug })
+                }
+            }
 
             prefs.setLastSyncMs(System.currentTimeMillis())
         }
     }
 
-    private fun hashKey(value: String): String {
-        val md = MessageDigest.getInstance("SHA-256")
-        return md.digest(value.toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
-    }
-
     private val inFlightKeys = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
-    suspend fun submitInquiry(dto: InquiryRequestDto): SubmitOutcome {
-        val key = hashKey("inq|${dto.email.lowercase()}|${dto.unitCode}|${dto.message.trim()}")
-        if (dao.countByIdempotencyKey(key) > 0 || !inFlightKeys.add(key)) {
+    /**
+     * Outbox-first inquiry submission:
+     * 1. Generates or reuses a stable logical Idempotency-Key (UUID) and persists to Room FIRST.
+     * 2. Attempts network send with Idempotency-Key header when online.
+     * 3. Never permanently locks out user after a failed/rejected request (caller can edit & submit a new attempt).
+     */
+    suspend fun submitInquiry(dto: InquiryRequestDto, existingKey: String? = null): SubmitOutcome {
+        val key = existingKey?.takeIf { it.length in 8..128 } ?: "inq-${UUID.randomUUID()}"
+        if (!inFlightKeys.add(key)) {
             return SubmitOutcome.DuplicatePrevented
         }
 
-        if (isOnline()) {
-            return try {
-                val res = api.submitInquiry(dto)
-                dao.insertPendingRequest(
-                    PendingRequestEntity(
-                        idempotencyKey = key,
-                        kind = "inquiry",
-                        payloadJson = gson.toJson(dto),
-                        summaryAr = "استفسار مؤكد #${res.id}: ${dto.unitCode.ifBlank { "عام" }}",
-                        summaryEn = "Confirmed inquiry #${res.id}: ${dto.unitCode.ifBlank { "General" }}",
-                        createdAtMs = System.currentTimeMillis(),
-                        status = "synced"
-                    )
+        val now = System.currentTimeMillis()
+        val localId = dao.insertPendingRequest(
+            PendingRequestEntity(
+                idempotencyKey = key,
+                kind = "inquiry",
+                payloadJson = gson.toJson(dto),
+                summaryAr = "استفسار محفوظ محلياً: ${dto.unitCode.ifBlank { "عام" }}",
+                summaryEn = "Saved locally — inquiry: ${dto.unitCode.ifBlank { "General" }}",
+                createdAtMs = now,
+                status = "saved_local",
+                attempts = 0,
+                updatedAtMs = now
+            )
+        )
+
+        if (!isOnline()) {
+            PendingSyncWorker.enqueue(context)
+            inFlightKeys.remove(key)
+            return SubmitOutcome.QueuedOffline(key)
+        }
+
+        return try {
+            if (localId > 0) dao.updateOutboxState(localId, "sending", 1, "", System.currentTimeMillis())
+            val res = api.submitInquiry(dto, key)
+            if (localId > 0) {
+                dao.markOutboxReceived(
+                    id = localId,
+                    status = "received",
+                    serverId = res.id,
+                    summaryAr = "تم استلام الاستفسار #${res.id}: ${dto.unitCode.ifBlank { "عام" }}",
+                    summaryEn = "Inquiry received #${res.id}: ${dto.unitCode.ifBlank { "General" }}",
+                    nowMs = System.currentTimeMillis()
                 )
-                dao.insertNotification(
-                    NotificationEntity(
-                        titleAr = "تم استلام استفسارك بنجاح",
-                        titleEn = "Inquiry confirmed",
-                        bodyAr = "سجّل الخادم استفسارك برقم #${res.id}.",
-                        bodyEn = "Your inquiry was saved by the server (#${res.id}).",
-                        createdAtMs = System.currentTimeMillis()
-                    )
-                )
-                SubmitOutcome.Confirmed(res.id, res.status)
-            } catch (e: Exception) {
-                SubmitOutcome.Failed(
-                    messageAr = "تعذر تأكيد الاستفسار من الخادم. تأكد من صحة البيانات أو حاول مجدداً.",
-                    messageEn = "Server could not confirm the inquiry. Please check fields and retry."
-                )
-            } finally {
-                inFlightKeys.remove(key)
             }
-        } else {
-            return try {
-                dao.insertPendingRequest(
-                    PendingRequestEntity(
-                        idempotencyKey = key,
-                        kind = "inquiry",
-                        payloadJson = gson.toJson(dto),
-                        summaryAr = "استفسار: ${dto.unitCode.ifBlank { "عام" }}",
-                        summaryEn = "Inquiry: ${dto.unitCode.ifBlank { "General" }}",
-                        createdAtMs = System.currentTimeMillis()
-                    )
+            dao.insertNotification(
+                NotificationEntity(
+                    titleAr = "تم استلام استفسارك",
+                    titleEn = "Inquiry received",
+                    bodyAr = "استلم الخادم استفسارك برقم #${res.id} (قيد المراجعة).",
+                    bodyEn = "Server received your inquiry (#${res.id}, pending review).",
+                    createdAtMs = System.currentTimeMillis()
                 )
-                PendingSyncWorker.enqueue(context)
-                SubmitOutcome.QueuedOffline
-            } finally {
-                inFlightKeys.remove(key)
+            )
+            SubmitOutcome.Received(res.id, res.status, key)
+        } catch (e: HttpException) {
+            when (classifyHttpCode(e.code())) {
+                RetryDisposition.NEEDS_CORRECTION -> {
+                    if (localId > 0) {
+                        dao.updateOutboxState(localId, "needs_correction", 1, "HTTP ${e.code()}", System.currentTimeMillis())
+                    }
+                    SubmitOutcome.NeedsCorrection(
+                        messageAr = "رفض الخادم البيانات (HTTP ${e.code()}). يمكنك تعديل الحقول وإعادة الإرسال.",
+                        messageEn = "Server rejected the fields (HTTP ${e.code()}). Please edit and resubmit.",
+                        code = e.code()
+                    )
+                }
+                else -> {
+                    if (localId > 0) {
+                        dao.updateOutboxState(localId, "saved_local", 1, "HTTP ${e.code()}", System.currentTimeMillis())
+                    }
+                    PendingSyncWorker.enqueue(context)
+                    SubmitOutcome.QueuedOffline(key)
+                }
             }
+        } catch (_: Exception) {
+            if (localId > 0) {
+                dao.updateOutboxState(localId, "saved_local", 1, "Network timeout", System.currentTimeMillis())
+            }
+            PendingSyncWorker.enqueue(context)
+            SubmitOutcome.QueuedOffline(key)
+        } finally {
+            inFlightKeys.remove(key)
         }
     }
 
-    suspend fun submitTour(dto: TourRequestDto): SubmitOutcome {
-        val key = hashKey("tour|${dto.email.lowercase()}|${dto.preferredDate}|${dto.preferredTime}|${dto.unitCode}")
-        if (dao.countByIdempotencyKey(key) > 0 || !inFlightKeys.add(key)) {
+    /**
+     * Outbox-first tour request submission. Clearly labels server receipt as pending review
+     * (never claims appointment confirmation until approved).
+     */
+    suspend fun submitTour(dto: TourRequestDto, existingKey: String? = null): SubmitOutcome {
+        val key = existingKey?.takeIf { it.length in 8..128 } ?: "tour-${UUID.randomUUID()}"
+        if (!inFlightKeys.add(key)) {
             return SubmitOutcome.DuplicatePrevented
         }
 
-        if (isOnline()) {
-            return try {
-                val res = api.submitTour(dto)
-                dao.insertPendingRequest(
-                    PendingRequestEntity(
-                        idempotencyKey = key,
-                        kind = "tour",
-                        payloadJson = gson.toJson(dto),
-                        summaryAr = "حجز جولة مؤكد #${res.id}: ${dto.preferredDate}",
-                        summaryEn = "Confirmed tour #${res.id}: ${dto.preferredDate}",
-                        createdAtMs = System.currentTimeMillis(),
-                        status = "synced"
-                    )
+        val now = System.currentTimeMillis()
+        val localId = dao.insertPendingRequest(
+            PendingRequestEntity(
+                idempotencyKey = key,
+                kind = "tour",
+                payloadJson = gson.toJson(dto),
+                summaryAr = "طلب جولة محفوظ محلياً: ${dto.preferredDate}",
+                summaryEn = "Saved locally — tour: ${dto.preferredDate}",
+                createdAtMs = now,
+                status = "saved_local",
+                attempts = 0,
+                updatedAtMs = now
+            )
+        )
+
+        if (!isOnline()) {
+            PendingSyncWorker.enqueue(context)
+            inFlightKeys.remove(key)
+            return SubmitOutcome.QueuedOffline(key)
+        }
+
+        return try {
+            if (localId > 0) dao.updateOutboxState(localId, "sending", 1, "", System.currentTimeMillis())
+            val res = api.submitTour(dto, key)
+            if (localId > 0) {
+                dao.markOutboxReceived(
+                    id = localId,
+                    status = "received",
+                    serverId = res.id,
+                    summaryAr = "تم استلام طلب الجولة #${res.id} (قيد المراجعة): ${dto.preferredDate}",
+                    summaryEn = "Tour request received #${res.id} (pending review): ${dto.preferredDate}",
+                    nowMs = System.currentTimeMillis()
                 )
-                dao.insertNotification(
-                    NotificationEntity(
-                        titleAr = "تم تأكيد طلب الجولة",
-                        titleEn = "Tour booking confirmed",
-                        bodyAr = "تم تسجيل موعدك (${dto.preferredDate} · ${dto.preferredTime}) برقم #${res.id}.",
-                        bodyEn = "Scheduled slot (${dto.preferredDate} · ${dto.preferredTime}) recorded (#${res.id}).",
-                        createdAtMs = System.currentTimeMillis()
-                    )
-                )
-                SubmitOutcome.Confirmed(res.id, res.status)
-            } catch (e: Exception) {
-                SubmitOutcome.Failed(
-                    messageAr = "تعذر تأكيد حجز الجولة من الخادم. تأكد من صحة الحقول وحاول مجدداً.",
-                    messageEn = "Server could not confirm the tour booking. Please verify fields and retry."
-                )
-            } finally {
-                inFlightKeys.remove(key)
             }
-        } else {
-            return try {
-                dao.insertPendingRequest(
-                    PendingRequestEntity(
-                        idempotencyKey = key,
-                        kind = "tour",
-                        payloadJson = gson.toJson(dto),
-                        summaryAr = "حجز جولة: ${dto.preferredDate}",
-                        summaryEn = "Tour: ${dto.preferredDate}",
-                        createdAtMs = System.currentTimeMillis()
-                    )
+            dao.insertNotification(
+                NotificationEntity(
+                    titleAr = "تم استلام طلب الجولة (قيد المراجعة)",
+                    titleEn = "Tour request received (pending review)",
+                    bodyAr = "سُجّل طلبك (${dto.preferredDate} · ${dto.preferredTime}) برقم #${res.id} وسنتواصل لتأكيد الموعد.",
+                    bodyEn = "Request (${dto.preferredDate} · ${dto.preferredTime}) received (#${res.id}). Awaiting confirmation.",
+                    createdAtMs = System.currentTimeMillis()
                 )
-                PendingSyncWorker.enqueue(context)
-                SubmitOutcome.QueuedOffline
-            } finally {
-                inFlightKeys.remove(key)
+            )
+            SubmitOutcome.Received(res.id, res.status, key)
+        } catch (e: HttpException) {
+            when (classifyHttpCode(e.code())) {
+                RetryDisposition.NEEDS_CORRECTION -> {
+                    if (localId > 0) {
+                        dao.updateOutboxState(localId, "needs_correction", 1, "HTTP ${e.code()}", System.currentTimeMillis())
+                    }
+                    SubmitOutcome.NeedsCorrection(
+                        messageAr = "رفض الخادم بيانات الموعد أو الوحدة (HTTP ${e.code()}). عدّل الحقول وأعد الإرسال.",
+                        messageEn = "Server rejected date/time or unit reference (HTTP ${e.code()}). Please edit and retry.",
+                        code = e.code()
+                    )
+                }
+                else -> {
+                    if (localId > 0) {
+                        dao.updateOutboxState(localId, "saved_local", 1, "HTTP ${e.code()}", System.currentTimeMillis())
+                    }
+                    PendingSyncWorker.enqueue(context)
+                    SubmitOutcome.QueuedOffline(key)
+                }
             }
+        } catch (_: Exception) {
+            if (localId > 0) {
+                dao.updateOutboxState(localId, "saved_local", 1, "Network timeout", System.currentTimeMillis())
+            }
+            PendingSyncWorker.enqueue(context)
+            SubmitOutcome.QueuedOffline(key)
+        } finally {
+            inFlightKeys.remove(key)
         }
     }
 

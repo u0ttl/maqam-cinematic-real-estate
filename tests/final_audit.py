@@ -212,3 +212,6 @@ with open('/home/antigravity/cinematic-real-estate/reports/final_audit_v3.json',
     json.dump(results, f, indent=2, ensure_ascii=False)
 
 print(json.dumps(results, indent=2, ensure_ascii=False))
+failed_checks = [c for c in results['checks'] if not c.get('ok')]
+sys.exit(1 if failed_checks or results['console_errors'] or results['page_errors'] else 0)
+

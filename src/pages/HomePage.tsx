@@ -101,15 +101,32 @@ export const HomePage: React.FC = () => {
   const reelCloseRef = useRef<HTMLButtonElement | null>(null);
   const Arrow = lang === 'ar' ? ArrowLeft : ArrowRight;
 
+  const [sectionErrors, setSectionErrors] = useState<{ projects?: boolean; units?: boolean; materials?: boolean }>({});
+
+  const loadHomeSections = () => {
+    let cancelled = false;
+    setSectionErrors({});
+    Promise.allSettled([api.getProjects(), api.getUnits({ status: 'available' }), api.getMaterials()]).then(
+      ([pRes, uRes, mRes]) => {
+        if (cancelled) return;
+        const nextErrors: { projects?: boolean; units?: boolean; materials?: boolean } = {};
+        if (pRes.status === 'fulfilled') setProjects(pRes.value);
+        else nextErrors.projects = true;
+        if (uRes.status === 'fulfilled') setFeaturedUnits(uRes.value.slice(0, 3));
+        else nextErrors.units = true;
+        if (mRes.status === 'fulfilled') setMaterials(mRes.value);
+        else nextErrors.materials = true;
+        setSectionErrors(nextErrors);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  };
+
   useEffect(() => {
     document.title = t('مَقَام | MAQAM — حيث يسكن الضوء في الحجر', 'MAQAM | مَقَام — Where Light Inhabits Stone');
-    Promise.all([api.getProjects(), api.getUnits({ status: 'available' }), api.getMaterials()])
-      .then(([p, u, m]) => {
-        setProjects(p);
-        setFeaturedUnits(u.slice(0, 3));
-        setMaterials(m);
-      })
-      .catch(() => {});
+    return loadHomeSections();
   }, [lang]);
 
   // Unified GSAP Cinematic Choreography (matchMedia for Desktop / Mobile / Reduced Motion)
@@ -313,7 +330,7 @@ export const HomePage: React.FC = () => {
     );
   }, [activeMaterial]);
 
-  // Accessible Escape key & focus restore for Film Reel Modal
+  // Accessible Escape key, Tab focus trap & focus restore for Film Reel Modal
   useEffect(() => {
     if (!reelOpen) return;
     reelCloseRef.current?.focus();
@@ -321,6 +338,24 @@ export const HomePage: React.FC = () => {
       if (e.key === 'Escape') {
         setReelOpen(false);
         reelBtnRef.current?.focus();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const modal = document.querySelector('.reel-modal');
+        if (!modal) return;
+        const focusables = Array.from(
+          modal.querySelectorAll<HTMLElement>('button:not([disabled]), video, [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -527,6 +562,15 @@ export const HomePage: React.FC = () => {
             </Link>
           </div>
 
+          {sectionErrors.projects && (
+            <div className="alert-error" style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+              <span>{t('تعذر تحميل قائمة المشاريع حالياً.', 'Could not load projects right now.')}</span>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => loadHomeSections()}>
+                {t('إعادة المحاولة', 'Retry')}
+              </button>
+            </div>
+          )}
+
           <div className="portfolio-grid">
             {projects.map((p, idx) => (
               <Link
@@ -719,6 +763,15 @@ export const HomePage: React.FC = () => {
               <Arrow size={16} />
             </Link>
           </div>
+
+          {sectionErrors.units && (
+            <div className="alert-error" style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+              <span>{t('تعذر تحميل الوحدات المختارة حالياً.', 'Could not load featured residences right now.')}</span>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => loadHomeSections()}>
+                {t('إعادة المحاولة', 'Retry')}
+              </button>
+            </div>
+          )}
 
           <div className="units-grid">
             {featuredUnits.map((u) => (

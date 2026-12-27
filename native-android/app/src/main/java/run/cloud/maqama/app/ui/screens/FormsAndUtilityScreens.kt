@@ -133,17 +133,18 @@ fun BookTourScreen(
                         TourRequestDto(name.trim(), email.trim(), phone.trim(), tourType, date.trim(), time.trim(), "", unitCode.trim(), notes.trim())
                     ) { out ->
                         busy = false
-                        statusIsError = out is SubmitOutcome.Failed
+                        statusIsError = out is SubmitOutcome.Failed || out is SubmitOutcome.NeedsCorrection
                         statusMsg = when (out) {
-                            is SubmitOutcome.Confirmed -> {
+                            is SubmitOutcome.Received -> {
                                 notes = ""
-                                tr(lang, "تم تأكيد حجز الجولة من الخادم برقم #${out.serverId}.", "Server confirmed tour booking #${out.serverId}.")
+                                tr(lang, "استلم الخادم طلب الجولة برقم #${out.serverId} (قيد المراجعة — ليس موعداً مؤكداً بعد).", "Tour request #${out.serverId} received (pending review — awaiting confirmation).")
                             }
-                            SubmitOutcome.QueuedOffline -> {
+                            is SubmitOutcome.QueuedOffline -> {
                                 notes = ""
                                 tr(lang, "تم حفظ طلب الجولة محلياً وسيُزامَن تلقائياً عند عودة الاتصال.", "Tour request saved offline — will sync automatically on reconnect.")
                             }
-                            SubmitOutcome.DuplicatePrevented -> tr(lang, "تم منع التكرار: نفس الموعد مسجّل مسبقاً.", "Duplicate prevented: same slot already submitted.")
+                            is SubmitOutcome.NeedsCorrection -> tr(lang, out.messageAr, out.messageEn)
+                            SubmitOutcome.DuplicatePrevented -> tr(lang, "جاري إرسال نفس الطلب بالفعل.", "This booking request is already being sent.")
                             is SubmitOutcome.Failed -> tr(lang, out.messageAr, out.messageEn)
                         }
                     }
@@ -241,9 +242,21 @@ fun NotificationsScreen(
             item { Text(tr(lang, "الطلبات المحفوظة", "Request Queue"), style = MaterialTheme.typography.labelSmall) }
             items(pendingRequests, key = { it.localId }) { req ->
                 Surface(color = MaqamColors.Basalt, border = BorderStroke(1.dp, MaqamColors.LineSubtle), modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(tr(lang, req.summaryAr, req.summaryEn), style = MaterialTheme.typography.bodyLarge)
-                        Text(req.status.uppercase(), style = MaterialTheme.typography.labelSmall, color = if (req.status == "synced") MaqamColors.StatusAvailable else MaqamColors.StatusReserved)
+                    Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(tr(lang, req.summaryAr, req.summaryEn), style = MaterialTheme.typography.bodyLarge)
+                            if (req.lastError.isNotBlank()) {
+                                Text(req.lastError, style = MaterialTheme.typography.labelSmall, color = MaqamColors.ErrorTone)
+                            }
+                        }
+                        val (statusText, statusColor) = when (req.status) {
+                            "received", "synced" -> tr(lang, "تم الاستلام", "RECEIVED") to MaqamColors.StatusAvailable
+                            "confirmed" -> tr(lang, "مؤكد", "CONFIRMED") to MaqamColors.StatusAvailable
+                            "sending" -> tr(lang, "جارٍ الإرسال", "SENDING") to MaqamColors.Champagne
+                            "needs_correction", "failed" -> tr(lang, "يحتاج تصحيحاً", "NEEDS FIX") to MaqamColors.ErrorTone
+                            else -> tr(lang, "محفوظ محلياً", "SAVED LOCAL") to MaqamColors.StatusReserved
+                        }
+                        Text(statusText, style = MaterialTheme.typography.labelSmall, color = statusColor)
                     }
                 }
             }
@@ -360,17 +373,18 @@ fun SettingsAndMoreScreen(
                     cBusy = true
                     onSubmitInquiry(InquiryRequestDto(cName.trim(), cEmail.trim(), message = cMsg.trim())) { out ->
                         cBusy = false
-                        cIsError = out is SubmitOutcome.Failed
+                        cIsError = out is SubmitOutcome.Failed || out is SubmitOutcome.NeedsCorrection
                         cStatus = when (out) {
-                            is SubmitOutcome.Confirmed -> {
+                            is SubmitOutcome.Received -> {
                                 cName = ""; cEmail = ""; cMsg = ""
-                                tr(lang, "تم الاستلام (#${out.serverId}).", "Received (#${out.serverId}).")
+                                tr(lang, "استلم الخادم رسالتك (#${out.serverId}، قيد المراجعة).", "Server received your message (#${out.serverId}, pending review).")
                             }
-                            SubmitOutcome.QueuedOffline -> {
+                            is SubmitOutcome.QueuedOffline -> {
                                 cName = ""; cEmail = ""; cMsg = ""
                                 tr(lang, "حُفظ للإرسال عند عودة الاتصال.", "Queued offline for sync.")
                             }
-                            SubmitOutcome.DuplicatePrevented -> tr(lang, "الرسالة مرسلة مسبقاً.", "Already submitted.")
+                            is SubmitOutcome.NeedsCorrection -> tr(lang, out.messageAr, out.messageEn)
+                            SubmitOutcome.DuplicatePrevented -> tr(lang, "جاري إرسال نفس الرسالة.", "Already in flight.")
                             is SubmitOutcome.Failed -> tr(lang, out.messageAr, out.messageEn)
                         }
                     }
