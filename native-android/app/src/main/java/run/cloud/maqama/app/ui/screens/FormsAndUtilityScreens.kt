@@ -333,7 +333,7 @@ fun SettingsAndMoreScreen(
                     onClick = { openExternal(context, BuildConfig.INSTAGRAM_URL) },
                     shape = RoundedCornerShape(2.dp),
                     modifier = Modifier.weight(1f)
-                ) { Text("@u0ttl", color = MaqamColors.Champagne) }
+                ) { Text("\u2066@u0ttl\u2069", color = MaqamColors.Champagne) }
             }
         }
 

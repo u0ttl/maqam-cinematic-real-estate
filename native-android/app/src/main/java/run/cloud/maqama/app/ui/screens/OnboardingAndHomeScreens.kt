@@ -458,7 +458,7 @@ fun HomeScreen(
                 ) {
                     EditorialStat("44", tr(lang, "مسكناً محدوداً", "Residences"))
                     Box(modifier = Modifier.width(1.dp).height(26.dp).background(MaqamColors.LineSubtle))
-                    EditorialStat("285–840", tr(lang, "متر مربع", "Sq. Meters"))
+                    EditorialStat("\u2066285–840\u2069", tr(lang, "متر مربع", "Sq. Meters"))
                     Box(modifier = Modifier.width(1.dp).height(26.dp).background(MaqamColors.LineSubtle))
                     EditorialStat("270°", tr(lang, "إطلالة بحرية", "Sea Panorama"))
                 }

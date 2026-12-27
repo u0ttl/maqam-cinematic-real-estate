@@ -59,12 +59,12 @@ adb exec-out screencap -p > emulator-evidence/05_settings.png
 
 adb shell dumpsys gfxinfo run.cloud.maqama.app > emulator-evidence/gfxinfo_ui.txt || true
 
-# 6-7. Real Google Filament PBR 3D Masterplan + MP4 Recording
-adb shell screenrecord --time-limit 20 --bit-rate 2000000 /data/local/tmp/maqam_v51.mp4 &
-REC_PID=$!
+# 6-7. Real Google Filament PBR 3D Masterplan (stream logs live first, record MP4 after first shader compile)
+adb logcat -s AndroidRuntime:E FATAL:* MaqamFilament:* Filament:* > emulator-evidence/filament_and_crashes.txt &
+LOG_PID=$!
 sleep 1
 adb shell input tap 540 2210
-sleep 12
+sleep 10
 dismiss_anr
 adb exec-out screencap -p > emulator-evidence/06_filament_3d_golden.png
 
@@ -73,14 +73,20 @@ adb shell input swipe 320 1050 740 980 700
 sleep 5
 adb exec-out screencap -p > emulator-evidence/07_filament_3d_orbited.png
 
-# Capture full Filament & crash logs + memory + gfxinfo
-adb logcat -d -s AndroidRuntime:E FATAL:* MaqamFilament:* Filament:* > emulator-evidence/filament_and_crashes.txt || true
-adb shell dumpsys meminfo run.cloud.maqama.app > emulator-evidence/meminfo.txt || true
-adb shell dumpsys gfxinfo run.cloud.maqama.app > emulator-evidence/gfxinfo_3d.txt || true
-
-# Finalize video cleanly
+# Short clean walkthrough MP4 of interactive 3D + UI after shaders compiled
+adb shell screenrecord --time-limit 10 --bit-rate 1500000 /data/local/tmp/maqam_v51.mp4 &
+REC_PID=$!
+sleep 2
+adb shell input swipe 720 1000 320 1060 700
+sleep 4
 adb shell pkill -INT screenrecord || true
 wait "$REC_PID" 2>/dev/null || true
-sleep 2
+sleep 1
 adb pull /data/local/tmp/maqam_v51.mp4 emulator-evidence/maqam_v51.mp4 || true
+
+# Capture memory & gfxinfo & finalize live logcat
+adb shell dumpsys meminfo run.cloud.maqama.app > emulator-evidence/meminfo.txt || true
+adb shell dumpsys gfxinfo run.cloud.maqama.app > emulator-evidence/gfxinfo_3d.txt || true
+kill "$LOG_PID" 2>/dev/null || true
+wait "$LOG_PID" 2>/dev/null || true
 ls -lh emulator-evidence/

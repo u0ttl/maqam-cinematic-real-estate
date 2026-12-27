@@ -133,6 +133,18 @@ private fun readAssetBuffer(context: Context, assetPath: String): ByteBuffer {
     return buffer
 }
 
+private fun isSoftwareEmulator(): Boolean {
+    val fp = android.os.Build.FINGERPRINT.lowercase()
+    val hw = android.os.Build.HARDWARE.lowercase()
+    val model = android.os.Build.MODEL.lowercase()
+    return fp.contains("generic") ||
+        fp.contains("emulator") ||
+        hw.contains("ranchu") ||
+        hw.contains("goldfish") ||
+        model.contains("sdk_gphone") ||
+        model.contains("emulator")
+}
+
 private class MaqamFilamentController(context: Context, val textureView: TextureView) {
     val modelViewer: ModelViewer
     private val manipulator: Manipulator
@@ -142,6 +154,7 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
     private val nodeEntities = mutableMapOf<String, Int>()
     private val emissiveMaterials = mutableListOf<MaterialInstance>()
     private var sunEntity: Int = 0
+    val softwareMode: Boolean = isSoftwareEmulator()
     var loadError: Throwable? = null
     var modelLoaded: Boolean = false
     var framesRendered: Int = 0
@@ -149,7 +162,6 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
 
     init {
         FilamentBootstrap.ensureInit()
-        // Safe, stable manipulator tuned for full estate viewing
         manipulator = Manipulator.Builder()
             .targetPosition(0f, 0f, 0f)
             .orbitHomePosition(-1.25f, 0.95f, 1.95f)
@@ -159,21 +171,25 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
             .build(Manipulator.Mode.ORBIT)
 
         modelViewer = ModelViewer(textureView = textureView, manipulator = manipulator)
-        // Mobile-safe & emulator-safe Filament view settings (avoids SwiftShader SSAO/DR hang!)
         modelViewer.view.apply {
             blendMode = com.google.android.filament.View.BlendMode.OPAQUE
-            isPostProcessingEnabled = true
-            antiAliasing = com.google.android.filament.View.AntiAliasing.FXAA
+            isPostProcessingEnabled = !softwareMode
+            antiAliasing = if (softwareMode) com.google.android.filament.View.AntiAliasing.NONE else com.google.android.filament.View.AntiAliasing.FXAA
             ambientOcclusionOptions = ambientOcclusionOptions.apply { enabled = false }
             dynamicResolutionOptions = dynamicResolutionOptions.apply { enabled = false }
-            setShadowingEnabled(true)
-            setShadowType(com.google.android.filament.View.ShadowType.PCF)
+            renderQuality = renderQuality.apply {
+                hdrColorBuffer = if (softwareMode) com.google.android.filament.View.QualityLevel.LOW else com.google.android.filament.View.QualityLevel.MEDIUM
+            }
+            setShadowingEnabled(!softwareMode)
+            if (!softwareMode) {
+                setShadowType(com.google.android.filament.View.ShadowType.PCF)
+            }
         }
         modelViewer.renderer.clearOptions = modelViewer.renderer.clearOptions.apply {
             clear = true
             clearColor = floatArrayOf(0.38f, 0.28f, 0.21f, 1f)
         }
-        Log.i(TAG, "Controller initialized texAvailable=${textureView.isAvailable} size=${textureView.width}x${textureView.height}")
+        Log.i(TAG, "Controller init softwareMode=$softwareMode texAvailable=${textureView.isAvailable} size=${textureView.width}x${textureView.height}")
 
         // Reuse ModelViewer's built-in directional sun light entity
         sunEntity = modelViewer.light
@@ -234,13 +250,13 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
             lm.setColor(li, preset.sunColor.first, preset.sunColor.second, preset.sunColor.third)
             lm.setIntensity(li, preset.sunIntensity)
             lm.setDirection(li, preset.sunDir.first, preset.sunDir.second, preset.sunDir.third)
-            lm.setShadowCaster(li, true)
+            lm.setShadowCaster(li, !softwareMode)
         } else {
             LightManager.Builder(LightManager.Type.DIRECTIONAL)
                 .color(preset.sunColor.first, preset.sunColor.second, preset.sunColor.third)
                 .intensity(preset.sunIntensity)
                 .direction(preset.sunDir.first, preset.sunDir.second, preset.sunDir.third)
-                .castShadows(true)
+                .castShadows(!softwareMode)
                 .build(engine, sunEntity)
         }
 
@@ -282,8 +298,8 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
         val liftMap = mapOf(
             "cliff_pavilions_f1" to explode * 3.2f,
             "cliff_pavilions_f2" to explode * 6.4f,
-            "light_terraces_f1" to explode * 3.4f,
-            "panorama_crown_f1" to explode * 3.8f
+            "light_terraces_f1" to explode * 3.6f,
+            "panorama_crown_f1" to explode * 4.2f
         )
         for ((name, dy) in liftMap) {
             val entity = nodeEntities[name] ?: continue
@@ -334,7 +350,7 @@ private class MaqamFilamentController(context: Context, val textureView: Texture
 
 /**
  * Real Google Filament PBR 3D viewer rendering the custom Blender GLB (`assets/models/maqam-estate.glb`).
- * Uses TextureView with emulator/mobile-safe settings (no SSAO stall) so Compose UI overlays cleanly.
+ * Uses TextureView with adaptive quality (full 60Hz PBR+shadows+FXAA on hardware GPUs, throttled safe profile on software emulators).
  */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
@@ -355,11 +371,13 @@ fun FilamentMaquetteView(
             override fun doFrame(frameTimeNanos: Long) {
                 if (!active) return
                 val ctrl = controllerHolder[0]
+                var delayMs = 0L
                 if (ctrl != null && ctrl.modelLoaded && ctrl.textureView.isAvailable) {
+                    val t0 = System.nanoTime()
                     runCatching {
                         ctrl.modelViewer.render(frameTimeNanos)
                         ctrl.framesRendered++
-                        if (ctrl.framesRendered == 1 || ctrl.framesRendered == 30) {
+                        if (ctrl.framesRendered == 1 || ctrl.framesRendered == 10 || ctrl.framesRendered == 30) {
                             Log.i(TAG, "Rendered frame #${ctrl.framesRendered} size=${ctrl.textureView.width}x${ctrl.textureView.height}")
                         }
                     }.onFailure { err ->
@@ -368,8 +386,16 @@ fun FilamentMaquetteView(
                             Log.e(TAG, "Filament render() failed", err)
                         }
                     }
+                    val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
+                    delayMs = if (ctrl.softwareMode) 280L else if (elapsedMs > 45L) 32L else 0L
+                } else if (ctrl?.softwareMode == true) {
+                    delayMs = 150L
                 }
-                Choreographer.getInstance().postFrameCallback(this)
+                if (delayMs > 0L) {
+                    Choreographer.getInstance().postFrameCallbackDelayed(this, delayMs)
+                } else {
+                    Choreographer.getInstance().postFrameCallback(this)
+                }
             }
         }
     }
