@@ -13,8 +13,8 @@ android {
         applicationId = "run.cloud.maqama.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "5.0.0"
+        versionCode = 5
+        versionName = "5.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -25,6 +25,10 @@ android {
         buildConfigField("String", "APP_SITE_URL", "\"https://maqama.cloud.run\"")
         buildConfigField("String", "INSTAGRAM_URL", "\"https://instagram.com/u0ttl\"")
         buildConfigField("String", "WHATSAPP_URL", "\"https://wa.me/967776776381\"")
+    }
+
+    androidResources {
+        noCompress += listOf("glb", "gltf", "ktx", "filamat")
     }
 
     signingConfigs {
@@ -71,6 +75,9 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+        jniLibs {
+            useLegacyPackaging = false
         }
     }
     testOptions {
@@ -130,6 +137,11 @@ dependencies {
     // Media3 ExoPlayer for architectural motion reel MP4
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
+
+    // Google Filament PBR 3D Rendering Engine (real GLB + IBL + shadows)
+    implementation("com.google.android.filament:filament-android:1.57.1")
+    implementation("com.google.android.filament:gltfio-android:1.57.1")
+    implementation("com.google.android.filament:filament-utils-android:1.57.1")
 
     // Unit testing
     testImplementation("junit:junit:4.13.2")

@@ -8,30 +8,64 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import run.cloud.maqama.app.R
 
 object MaqamColors {
-    val Obsidian = Color(0xFF0E0E0D)
-    val Basalt = Color(0xFF161513)
-    val BasaltRaised = Color(0xFF1E1C19)
-    val LineSubtle = Color(0xFF2B2823)
-    val LineStrong = Color(0xFF403A31)
-    val Bronze = Color(0xFFB8935A)
-    val Champagne = Color(0xFFD8BC8E)
-    val InkLight = Color(0xFFF3EFE8)
-    val InkMuted = Color(0xFFAFA79A)
-    val StatusAvailable = Color(0xFF6DA67A)
-    val StatusReserved = Color(0xFFD8A85E)
-    val StatusSold = Color(0xFF9C726B)
-    val ErrorTone = Color(0xFFD17A6D)
+    val Obsidian = Color(0xFF0C0C0B)
+    val Basalt = Color(0xFF151412)
+    val BasaltRaised = Color(0xFF1D1B18)
+    val BasaltHigh = Color(0xFF26231F)
+    val LineSubtle = Color(0xFF2A2621)
+    val LineStrong = Color(0xFF423B31)
+    val Bronze = Color(0xFFC29B5F)
+    val BronzeDeep = Color(0xFF9F7C46)
+    val Champagne = Color(0xFFE0C697)
+    val InkLight = Color(0xFFF5F1EA)
+    val InkMuted = Color(0xFFB5AC9E)
+    val InkSubtle = Color(0xFF8C8477)
+    val StatusAvailable = Color(0xFF72AF7F)
+    val StatusReserved = Color(0xFFDDA959)
+    val StatusSold = Color(0xFFB07B74)
+    val ErrorTone = Color(0xFFDA8073)
 }
+
+val AmiriFamily = FontFamily(
+    Font(R.font.amiri_regular, FontWeight.Normal),
+    Font(R.font.amiri_regular, FontWeight.Medium),
+    Font(R.font.amiri_bold, FontWeight.SemiBold),
+    Font(R.font.amiri_bold, FontWeight.Bold)
+)
+
+val IbmPlexArabicFamily = FontFamily(
+    Font(R.font.ibm_plex_arabic_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_arabic_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_arabic_semibold, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_arabic_bold, FontWeight.Bold)
+)
+
+val CormorantFamily = FontFamily(
+    Font(R.font.cormorant_garamond_regular, FontWeight.Normal),
+    Font(R.font.cormorant_garamond_regular, FontWeight.Medium),
+    Font(R.font.cormorant_garamond_regular, FontWeight.SemiBold)
+)
+
+val PlusJakartaFamily = FontFamily(
+    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans, FontWeight.Bold)
+)
 
 private val MaqamDarkScheme = darkColorScheme(
     primary = MaqamColors.Bronze,
     onPrimary = MaqamColors.Obsidian,
+    primaryContainer = Color(0xFF33281A),
+    onPrimaryContainer = MaqamColors.Champagne,
     secondary = MaqamColors.Champagne,
     onSecondary = MaqamColors.Obsidian,
     background = MaqamColors.Obsidian,
@@ -42,75 +76,79 @@ private val MaqamDarkScheme = darkColorScheme(
     onSurfaceVariant = MaqamColors.InkMuted,
     outline = MaqamColors.LineStrong,
     outlineVariant = MaqamColors.LineSubtle,
-    error = MaqamColors.ErrorTone
+    error = MaqamColors.ErrorTone,
+    onError = MaqamColors.Obsidian
 )
 
-private val MaqamTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        color = MaqamColors.InkLight
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-        color = MaqamColors.InkLight
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 22.sp,
-        lineHeight = 30.sp,
-        color = MaqamColors.InkLight
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 26.sp,
-        color = MaqamColors.InkLight
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 15.sp,
-        lineHeight = 22.sp,
-        color = MaqamColors.InkLight
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 24.sp,
-        color = MaqamColors.InkLight
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.5.sp,
-        lineHeight = 21.sp,
-        color = MaqamColors.InkMuted
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        color = MaqamColors.InkLight
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.6.sp,
-        color = MaqamColors.Bronze
+/**
+ * IMPORTANT: No hardcoded `color` values on TextStyle entries!
+ * Material 3 LocalContentColor governs text color so Bronze buttons reliably
+ * display dark Obsidian (#0C0C0B) text (WCAG AAA contrast ~7.4:1).
+ */
+private fun buildMaqamTypography(language: String): Typography {
+    val display = if (language == "ar") AmiriFamily else CormorantFamily
+    val sans = if (language == "ar") IbmPlexArabicFamily else PlusJakartaFamily
+    val displaySizeBoost = if (language == "ar") 0f else 2f
+
+    return Typography(
+        displayLarge = TextStyle(
+            fontFamily = display,
+            fontWeight = FontWeight.Normal,
+            fontSize = (36f + displaySizeBoost).sp,
+            lineHeight = (46f + displaySizeBoost).sp,
+            letterSpacing = if (language == "ar") 0.sp else (-0.4).sp
+        ),
+        headlineLarge = TextStyle(
+            fontFamily = display,
+            fontWeight = FontWeight.Normal,
+            fontSize = (29f + displaySizeBoost).sp,
+            lineHeight = (39f + displaySizeBoost).sp
+        ),
+        headlineMedium = TextStyle(
+            fontFamily = display,
+            fontWeight = FontWeight.Bold,
+            fontSize = (23f + displaySizeBoost).sp,
+            lineHeight = (32f + displaySizeBoost).sp
+        ),
+        titleLarge = TextStyle(
+            fontFamily = sans,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 18.sp,
+            lineHeight = 26.sp
+        ),
+        titleMedium = TextStyle(
+            fontFamily = sans,
+            fontWeight = FontWeight.Medium,
+            fontSize = 15.sp,
+            lineHeight = 22.sp
+        ),
+        bodyLarge = TextStyle(
+            fontFamily = sans,
+            fontWeight = FontWeight.Normal,
+            fontSize = 15.sp,
+            lineHeight = 24.sp
+        ),
+        bodyMedium = TextStyle(
+            fontFamily = sans,
+            fontWeight = FontWeight.Normal,
+            fontSize = 13.5.sp,
+            lineHeight = 21.sp
+        ),
+        labelLarge = TextStyle(
+            fontFamily = sans,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 20.sp
+        ),
+        labelSmall = TextStyle(
+            fontFamily = sans,
+            fontWeight = FontWeight.Medium,
+            fontSize = 11.5.sp,
+            lineHeight = 15.sp,
+            letterSpacing = if (language == "ar") 0.sp else 0.7.sp
+        )
     )
-)
+}
 
 @Composable
 fun MaqamTheme(
@@ -118,10 +156,11 @@ fun MaqamTheme(
     content: @Composable () -> Unit
 ) {
     val direction = if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+    val typography = buildMaqamTypography(language)
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         MaterialTheme(
             colorScheme = MaqamDarkScheme,
-            typography = MaqamTypography,
+            typography = typography,
             content = content
         )
     }

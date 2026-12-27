@@ -16,9 +16,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.painterResource
+import run.cloud.maqama.app.R
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -108,8 +113,8 @@ fun ExploreScreen(
     val haptic = LocalHapticFeedback.current
 
     Column(modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian)) {
-        // Search & Filter header
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Search & Filter header with safe status bar padding
+        Column(modifier = Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
                     Text(tr(lang, "استكشاف المساكن", "EXPLORE RESIDENCES"), style = MaterialTheme.typography.labelSmall)
@@ -177,6 +182,8 @@ fun ExploreScreen(
                             Box {
                                 AsyncImage(
                                     model = unit.heroImage,
+                                    placeholder = painterResource(R.drawable.ext_cliff_profile),
+                                    error = painterResource(R.drawable.ext_cliff_profile),
                                     contentDescription = tr(lang, unit.titleAr, unit.titleEn),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)
@@ -235,7 +242,7 @@ fun ExploreScreen(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaqamColors.Basalt
         ) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tr(lang, "تصفية وترتيب الوحدات", "Filter & Sort"), style = MaterialTheme.typography.headlineMedium)
 
                 Text(tr(lang, "النوع", "Type"), style = MaterialTheme.typography.labelLarge)
@@ -359,28 +366,30 @@ fun UnitDetailScreen(
     var submitStatus by remember { mutableStateOf<String?>(null) }
     var submitting by remember { mutableStateOf(false) }
 
-    LazyColumn(modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian).navigationBarsPadding().imePadding(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
-            Box(modifier = Modifier.fillMaxWidth().height(320.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().height(340.dp)) {
                 HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { idx ->
                     AsyncImage(
                         model = gallery[idx],
+                        placeholder = painterResource(R.drawable.ext_cliff_profile),
+                        error = painterResource(R.drawable.ext_cliff_profile),
                         contentDescription = tr(lang, unit.titleAr, unit.titleEn),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Surface(color = MaqamColors.Obsidian.copy(alpha = 0.72f), shape = RoundedCornerShape(2.dp)) {
+                    Surface(color = MaqamColors.Obsidian.copy(alpha = 0.72f), border = BorderStroke(1.dp, MaqamColors.LineStrong), shape = RoundedCornerShape(2.dp)) {
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr(lang, "رجوع", "Back"), tint = MaqamColors.InkLight)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(color = MaqamColors.Obsidian.copy(alpha = 0.72f), shape = RoundedCornerShape(2.dp)) {
+                        Surface(color = MaqamColors.Obsidian.copy(alpha = 0.72f), border = BorderStroke(1.dp, MaqamColors.LineStrong), shape = RoundedCornerShape(2.dp)) {
                             IconButton(onClick = {
                                 shareText(
                                     context,
@@ -391,9 +400,9 @@ fun UnitDetailScreen(
                                 Icon(Icons.Outlined.Share, contentDescription = tr(lang, "مشاركة", "Share"), tint = MaqamColors.InkLight)
                             }
                         }
-                        Surface(color = MaqamColors.Obsidian.copy(alpha = 0.72f), shape = RoundedCornerShape(2.dp)) {
+                        Surface(color = MaqamColors.Obsidian.copy(alpha = 0.72f), border = BorderStroke(1.dp, MaqamColors.LineStrong), shape = RoundedCornerShape(2.dp)) {
                             IconButton(onClick = { onToggleFavorite(unit.code) }) {
-                                Icon(if (isFav) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder, contentDescription = null, tint = if (isFav) MaqamColors.Champagne else MaqamColors.InkLight)
+                                Icon(if (isFav) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder, contentDescription = tr(lang, "المفضلة", "Favorite"), tint = if (isFav) MaqamColors.Champagne else MaqamColors.InkLight)
                             }
                         }
                     }
@@ -554,7 +563,7 @@ fun FavoritesCompareScreen(
     val compared = allUnits.filter { compareList.contains(it.code) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian),
+        modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian).statusBarsPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

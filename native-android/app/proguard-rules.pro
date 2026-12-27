@@ -13,3 +13,7 @@
 -dontwarn androidx.room.paging.**
 # Media3
 -dontwarn androidx.media3.**
+
+# Keep Google Filament JNI & gltfio classes intact under R8
+-keep class com.google.android.filament.** { *; }
+-dontwarn com.google.android.filament.**

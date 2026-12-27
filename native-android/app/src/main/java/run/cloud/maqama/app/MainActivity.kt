@@ -144,42 +144,47 @@ private fun MaqamRootApp(vm: MaqamViewModel, startRoute: String) {
 
     Scaffold(
         containerColor = MaqamColors.Obsidian,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (currentRoute in topTabs) {
-                NavigationBar(
-                    containerColor = MaqamColors.Basalt,
-                    contentColor = MaqamColors.InkLight
-                ) {
-                    val items = listOf(
-                        Triple("home", tr(lang, "الرئيسية", "Home"), Icons.Outlined.Home),
-                        Triple("explore", tr(lang, "العقارات", "Explore"), Icons.Outlined.Explore),
-                        Triple("masterplan", tr(lang, "المخطط", "3D Map"), Icons.Outlined.ViewInAr),
-                        Triple("favorites", tr(lang, "المفضلة", "Saved"), Icons.Outlined.FavoriteBorder),
-                        Triple("settings", tr(lang, "المزيد", "More"), Icons.Outlined.Menu)
-                    )
-                    items.forEach { (route, label, icon) ->
-                        NavigationBarItem(
-                            selected = currentRoute == route,
-                            onClick = {
-                                if (currentRoute != route) {
-                                    navController.navigate(route) {
-                                        popUpTo("home") { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            },
-                            icon = { Icon(icon, contentDescription = label) },
-                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaqamColors.Champagne,
-                                selectedTextColor = MaqamColors.Champagne,
-                                indicatorColor = MaqamColors.Bronze.copy(alpha = 0.22f),
-                                unselectedIconColor = MaqamColors.InkMuted,
-                                unselectedTextColor = MaqamColors.InkMuted
-                            )
+                Column(modifier = Modifier.background(MaqamColors.Basalt)) {
+                    androidx.compose.material3.HorizontalDivider(color = MaqamColors.LineStrong, thickness = androidx.compose.ui.unit.Dp.Hairline)
+                    NavigationBar(
+                        containerColor = MaqamColors.Basalt,
+                        contentColor = MaqamColors.InkLight,
+                        windowInsets = androidx.compose.material3.NavigationBarDefaults.windowInsets
+                    ) {
+                        val items = listOf(
+                            Triple("home", tr(lang, "الرئيسية", "Home"), Icons.Outlined.Home),
+                            Triple("explore", tr(lang, "العقارات", "Explore"), Icons.Outlined.Explore),
+                            Triple("masterplan", tr(lang, "المجسم", "3D Map"), Icons.Outlined.ViewInAr),
+                            Triple("favorites", tr(lang, "المفضلة", "Saved"), Icons.Outlined.FavoriteBorder),
+                            Triple("settings", tr(lang, "المزيد", "More"), Icons.Outlined.Menu)
                         )
+                        items.forEach { (route, label, icon) ->
+                            NavigationBarItem(
+                                selected = currentRoute == route,
+                                onClick = {
+                                    if (currentRoute != route) {
+                                        navController.navigate(route) {
+                                            popUpTo("home") { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    }
+                                },
+                                icon = { Icon(icon, contentDescription = label) },
+                                label = { Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaqamColors.Champagne,
+                                    selectedTextColor = MaqamColors.Champagne,
+                                    indicatorColor = MaqamColors.Bronze.copy(alpha = 0.22f),
+                                    unselectedIconColor = MaqamColors.InkMuted,
+                                    unselectedTextColor = MaqamColors.InkMuted
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -188,7 +193,12 @@ private fun MaqamRootApp(vm: MaqamViewModel, startRoute: String) {
         Column(modifier = Modifier.fillMaxSize().background(MaqamColors.Obsidian).padding(padding)) {
             OfflineBanner(visible = !isOnline, lang = lang)
             Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                NavHost(navController = navController, startDestination = startRoute) {
+                NavHost(
+                    navController = navController,
+                    startDestination = startRoute,
+                    enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) },
+                    exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)) }
+                ) {
                     composable("home") {
                         HomeScreen(
                             lang = lang,
