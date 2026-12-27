@@ -33,3 +33,9 @@ vite.config.ts
 tsconfig.json
 firestore.rules
 firebase-blueprint.json
+native-android/
+releases/
+android/
+ios/
+assets/
+
