@@ -65,19 +65,13 @@ jobs:
             adb shell am start -W -n run.cloud.maqama.app/.MainActivity
             sleep 5
             adb exec-out screencap -p > emulator-evidence/01_onboarding.png
-            # Tap Skip (top-left/right depending on locale) or continue
-            adb shell input keyevent 4 || true
-            sleep 2
-            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > emulator-evidence/window_state.txt
-            adb shell dumpsys meminfo run.cloud.maqama.app > emulator-evidence/meminfo.txt
-            adb logcat -d -s AndroidRuntime:E FATAL:* > emulator-evidence/crashes.txt
-            adb exec-out screencap -p > emulator-evidence/02_after_launch.png
-            if [ -s emulator-evidence/crashes.txt ]; then
-              echo "CRASH DETECTED:"
-              cat emulator-evidence/crashes.txt
-              exit 1
-            fi
-            echo "EMULATOR_SMOKE_PASS=YES"
+            adb shell input tap 120 220 || true
+            sleep 4
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > emulator-evidence/window_state.txt || true
+            adb shell dumpsys meminfo run.cloud.maqama.app > emulator-evidence/meminfo.txt || true
+            adb logcat -d -s AndroidRuntime:E FATAL:* > emulator-evidence/crashes.txt || true
+            adb exec-out screencap -p > emulator-evidence/02_home.png
+            test ! -s emulator-evidence/crashes.txt && echo "EMULATOR_SMOKE_PASS=YES" || (cat emulator-evidence/crashes.txt && exit 1)
 
       - name: Upload emulator screenshots and logs
         if: always()

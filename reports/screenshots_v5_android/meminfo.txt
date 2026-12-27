@@ -1,0 +1,63 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 61368 Realtime: 61368
+
+** MEMINFO in pid 2703 [run.cloud.maqama.app] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    12305    12260       28       26    13520    20944    14663     2289
+  Dalvik Heap     3197     3176        0       92     4616     6128     4596     1532
+ Dalvik Other     5288     5248        0        2     5600                           
+        Stack     3212     3212        0        0     3220                           
+       Ashmem       10        0        0        0      552                           
+    Other dev        6        4        0        0      312                           
+     .so mmap     3442      412      284        6    37108                           
+    .jar mmap     2389        0      216        0    37288                           
+    .apk mmap      409       60        0        0     2020                           
+    .ttf mmap      428        0      288        0      688                           
+    .dex mmap        6        0        0        0      672                           
+    .oat mmap       28        0        0        0     1588                           
+    .art mmap     7860     5840     1560       66    22656                           
+   Other mmap       92       72        0        0     1304                           
+      Unknown    68545    68540        0        0    68908                           
+        TOTAL   107409    98824     2376      192   200052    27072    19259     3821
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    10576                          27272
+         Native Heap:    12260                          13520
+                Code:     1260                          79460
+               Stack:     3212                           3220
+            Graphics:        0                              0
+       Private Other:    73892
+              System:     6209
+             Unknown:                                   76580
+ 
+           TOTAL PSS:   107409            TOTAL RSS:   200052       TOTAL SWAP PSS:      192
+ 
+ Objects
+               Views:        8         ViewRootImpl:        1
+         AppContexts:        5           Activities:        1
+              Assets:       18        AssetManagers:        0
+       Local Binders:       15        Proxy Binders:       38
+       Parcel memory:        7         Parcel count:       27
+    Death Recipients:        0             WebViews:        0
+ 
+ SQL
+         MEMORY_USED:      533
+  PAGECACHE_OVERFLOW:      269          MALLOC_SIZE:       46
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4       80             18    51   119     1  /data/user/0/run.cloud.maqama.app/databases/maqam_native.db
+         4        8                    0     0     0    (attached) temp
+         4       80             31     1    14     1  /data/user/0/run.cloud.maqama.app/databases/maqam_native.db (4)
+         4      104             18    43   149     1  /data/user/0/run.cloud.maqama.app/no_backup/androidx.work.workdb
+         4        8                    0     0     0    (attached) temp
+         4      104             20     5    16     1  /data/user/0/run.cloud.maqama.app/no_backup/androidx.work.workdb (4)
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+             55           177           232  /data/user/0/run.cloud.maqama.app/databases/maqam_native.db
+             52           211           263  /data/user/0/run.cloud.maqama.app/no_backup/androidx.work.workdb

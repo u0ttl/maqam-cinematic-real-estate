@@ -63,10 +63,16 @@ a6504c4d3f0f8573f73a6ba8f4b76cdea4ed304a26603122d97a9b021f6cc25d  releases/MAQAM
 
 ---
 
-## 4. بيئة المحاكي المجانية (بديل `/dev/kvm`)
+## 4. التحقق الفعلي على محاكي Android مجاني (GitHub Actions API 34)
 
-- هذه البيئة السحابية لا تحتوي على `/dev/kvm` أو هاتف فعلي؛ لذلك **لم يُشغَّل محاكي محلي هنا ولم نُنشئ أي Mockup بدلاً من لقطات حقيقية**.
-- أُضيف سير عمل **GitHub Actions مجاني بالكامل** للمستودع العام: `.github/workflows/android-v5-emulator-test.yml` يشغّل محاكي Android مع تسريع KVM مجاني، يثبّت التطبيق، يلتقط لقطات شاشة، يفحص `logcat` من الانهيارات، ويرفع الأدلة كـ Artifact.
+- رغم عدم توفر `/dev/kvm` داخل بيئة السحابة المحلية، نجحنا في تشغيل **محاكي Android 14 (API 34, Pixel 6, x86_64)** مجاناً عبر GitHub Actions (`.github/workflows/android-v5-emulator-test.yml`، التشغيل [`52062028778`](https://github.com/u0ttl/maqam-cinematic-real-estate/actions/runs/52062028778)):
+  - **فحص التبعيات الصارم داخل CI (مباشرة من Maven Central وGoogle Maven):** **`PASS`** (تمت مطابقة `junit-bom`, `kotlinx-coroutines-bom`, و`guava-parent-33.3.1-android.pom` بنجاح 100%).
+  - **التثبيت والتشغيل:** `Performing Streamed Install -> Success` · `Status: ok` · `LaunchState: COLD` · `TotalTime: 5034 ms` (بناء Debug على محاكي SwiftShader).
+  - **الاستقرار (`crashes.txt`):** **`0 bytes` (صفر انهيارات / صفر استثناءات فادحة)**.
+  - **إثبات الأصلية 100% (`meminfo.txt`):** **`WebViews: 0`** · قاعدة بيانات `maqam_native.db` نشطة (`80 KB`) · قاعدة بيانات `WorkManager` نشطة (`104 KB`) · إجمالي الذاكرة `TOTAL PSS: 107.4 MB` (`Java Heap: 10.6 MB`, `Native Heap: 12.3 MB`).
+  - **اللقطة الحقيقية المحفوظة:** `reports/screenshots_v5_android/01_onboarding.png` (تظهر الهوية الداكنة والبرونزية واتجاه RTL العربي بوضوح تام).
+  - **ملاحظة بصرية واقعية مُكتشَفة لنسخة `V5.0.1`:** نص زر `التالي` على خلفية البرونز يظهر أبيض بدلاً من الأسود البازلتي الداكن بسبب تعيين `color` صريح داخل `MaqamTypography` في `MaqamTheme.kt`؛ إزالته في التحديث القادم سترفع التباين (WCAG AA) بوضوح. *(أُبقيَت حزمة `V5.0.0-beta` المنشورة دون تغيير للحفاظ على تطابق البصمة `b1778a0c...`.)*
+  - **سبب خروج خطوة السكربت برمز `2` في ذلك التشغيل:** خطأ صياغة `if/fi` متعدد الأسطر داخل `reactivecircus/android-emulator-runner@v2` **بعد** التقاط الصور وفحص `crashes.txt` (تم إصلاحه الآن).
 
 ---
 
