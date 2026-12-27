@@ -1,48 +1,59 @@
 {
-  "versionName": "5.1.0-beta",
-  "versionCode": 5,
+  "versionName": "5.2.0-beta",
+  "versionCode": 6,
   "releaseDate": "2026-12-27",
   "channel": "beta",
   "isBeta": true,
-  "architecture": "Native Kotlin + Jetpack Compose + Google Filament PBR",
+  "architecture": "Native Kotlin + Jetpack Compose + Google Filament PBR + Room v2",
   "packageId": "run.cloud.maqama.app",
   "minAndroidSdk": 24,
   "targetAndroidSdk": 35,
   "minAndroidLabel": "Android 7.0+ (API 24)",
   "minimumSupportedVersion": "4.2.0",
-  "downloadUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.1.0-native-release.apk",
-  "aabUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.1.0-native-release.aab",
-  "releasePageUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/releases/tag/v5.1.0-beta",
-  "fileSizeBytes": 38019496,
+  "downloadUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.2.0-native-release.apk",
+  "aabUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.2.0-native-release.aab",
+  "releasePageUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/releases/tag/v5.2.0-beta",
+  "fileSizeBytes": 38035876,
   "fileSizeLabel": "36.3 MB",
-  "aabFileSizeBytes": 29173536,
+  "aabFileSizeBytes": 29192853,
   "aabFileSizeLabel": "27.8 MB",
-  "sha256": "c264aac13c2deeca717bdd5c469ca91230bdd082a01f260d282cbae9c1b09f37",
-  "aabSha256": "29e737c56cc7a763584464f4cb2a67e3cc94e263d15a3fcee007bc5f323d78cc",
+  "sha256": "c75a1efe5d6390a418e44f50eab3969ed090dbbe2b4b8378d877ad4f13f5cdc9",
+  "aabSha256": "5b51c276b6a844d0b76fa5df5edf610cdb87ea659707a902c18e3636ee25bd88",
   "signingCertSha256": "86c8311229c7b437754278bcd3a9c0f256b1ecd544b45fd5102bc7ef82424b0a",
   "migrationNote": {
-    "ar": "إصدار تجريبي (Beta) إلى حين اجتياز اختبار الهاتف الحقيقي. يدمج محرك Google Filament 3D الحقيقي ونموذج Blender المخصص وخطوط عربية فاخرة، مع بقاء نفس شهادة التوقيع ومعرّف الحزمة run.cloud.maqama.app. عند الترقية من نسخة Capacitor (V4.2/V4.3)، لا تُنقل بيانات localStorage تلقائياً إلى DataStore؛ جميع بيانات Firestore السحابية تبقى مشتركة بالكامل.",
-    "en": "Beta release pending real-device verification. Integrates Google Filament 1.57.1 PBR + custom Blender GLB estate and OFL luxury fonts with the same signing cert and package ID (run.cloud.maqama.app). Upgrading from Capacitor (V4.2/V4.3) does NOT auto-migrate WebView localStorage to DataStore; all Firestore cloud data remains shared."
+    "ar": "إصدار تجريبي (Beta) إلى حين اجتياز اختبار الهاتف الحقيقي. يبني على V5.1 بنفس شهادة التوقيع ومعرّف الحزمة run.cloud.maqama.app مع ترحيل آمن غير مدمّر لقاعدة Room من v1 إلى v2 يحفظ الطلبات المعلقة. عند الترقية من نسخة Capacitor (V4.2/V4.3)، لا تُنقل بيانات localStorage تلقائياً إلى DataStore؛ جميع بيانات Firestore السحابية تبقى مشتركة بالكامل.",
+    "en": "Beta release pending real-device verification. Builds on V5.1 with the same signing cert and package ID (run.cloud.maqama.app) plus a non-destructive Room v1→v2 migration preserving queued outbox requests. Upgrading from Capacitor (V4.2/V4.3) does NOT auto-migrate WebView localStorage to DataStore; all Firestore cloud data remains shared."
   },
   "changelog": {
     "ar": [
-      "استبدال المجسم البدائي بمحرك Google Filament 1.57.1 PBR حقيقي يعرض نموذج Blender مخصصاً (maqam-estate.glb، 209 عقدة، 19 خامة PBR).",
-      "إعادة تصميم شاشات التطبيق الأصلية بخطوط OFL فاخرة (Amiri، IBM Plex Sans Arabic، Cormorant Garamond، Plus Jakarta Sans).",
-      "إصلاح قص زر «التالي» ومناطق الشاشة الآمنة (WindowInsets) وإصلاح التباين اللوني (حبر داكن فوق البرونز).",
-      "صور معمارية كاملة الدقة ومميزة لكل مسكن للعمل دون إنترنت مع إصلاح ترتيب RTL/BiDi في البطاقات والإحصائيات.",
-      "إصلاح تركيز كاميرا Filament (Manipulator.jumpToBookmark) مع تقييد تكيّفي للمحاكيات البرمجية وإبقاء الجودة الكاملة على الهواتف الفعلية.",
-      "تحقق فعلي على محاكي Android API 34 (صفر انهيارات، WebViews: 0) مع لقطات حقيقية وفيديو مسجّل."
+      "نظام مزامنة موثوق (Outbox-First): حفظ كل طلب محلياً بمفتاح UUID ثابت قبل الاتصال مع إرسال ترويسة Idempotency-Key لمنع تكرار الحجوزات والاستفسارات.",
+      "حالات واضحة وصادقة للطلبات: محفوظ محلياً / جارٍ الإرسال / استلمه الخادم / يحتاج تصحيحاً / مؤكد، دون وصف الطلب المعلّق بأنه مؤكد.",
+      "ترقية قاعدة Room إلى v2 مع تصدير المخطط (schemas/2.json) وإزالة الهجرة المدمرة وإضافة ترحيل آمن MIGRATION_1_2 وتحديث كتالوج ذري.",
+      "تحسين دورة حياة Google Filament 3D: مؤشر تحميل شفاف حتى أول إطار (FIRST_FRAME)، منع جدولة Choreographer المكررة، إيقاف العرض في ON_STOP، وقاطع أخطاء بعد 3 أعطال.",
+      "التحقق من صحة التاريخ والوقت ومرجع الوحدة والمشروع على الخادم وفق توقيت Asia/Riyadh مع إعادة محاولة ذكية حسب نوع الخطأ.",
+      "بناء وتوقيع offline كامل مع اجتياز 8/8 اختبارات وحدة وlintVitalRelease."
     ],
     "en": [
-      "Replaced procedural 2D Canvas maquette with real Google Filament 1.57.1 PBR engine loading custom Blender GLB (209 nodes, 19 PBR textures).",
-      "Overhauled native Compose UI with bundled OFL luxury fonts (Amiri, IBM Plex Sans Arabic, Cormorant Garamond, Plus Jakarta Sans).",
-      "Fixed clipped bottom Next button via WindowInsets and removed hardcoded typography colors for crisp obsidian-on-bronze contrast.",
-      "Upgraded all bundled architectural imagery to full-res distinct per-unit drawables and fixed RTL/BiDi isolates across cards & KPIs.",
-      "Fixed Filament camera focus via Manipulator.jumpToBookmark plus adaptive throttling for software emulators (full 60Hz PBR+PCF+FXAA on hardware GPUs).",
-      "Verified on Android API 34 emulator (0 crashes, WebViews: 0) with real screenshots and screenrecord MP4."
+      "Outbox-first sync: every booking and inquiry is persisted locally with a stable UUID before calling the server with an Idempotency-Key header to prevent duplicates.",
+      "Explicit request lifecycle states (saved_local / sending / received / needs_correction / confirmed) with honest pending-review copy.",
+      "Upgraded Room database to v2 with exported schema (schemas/2.json), removed destructive fallback migration, added non-destructive MIGRATION_1_2, and atomic catalog snapshot sync.",
+      "Hardened Google Filament 3D lifecycle: translucent loading pill until FIRST_FRAME, duplicate Choreographer guard, ON_STOP pause, and 3-error circuit breaker.",
+      "Server-side date, time-slot, and unit/project reference validation (Asia/Riyadh) with error-aware retry backoff.",
+      "Built and signed cleanly offline with 8/8 unit tests and lintVitalRelease passing."
     ]
   },
   "previousVersions": [
+    {
+      "versionName": "5.1.0-beta",
+      "versionCode": 5,
+      "releaseDate": "2026-12-27",
+      "channel": "beta",
+      "architecture": "Native Kotlin + Jetpack Compose + Google Filament PBR",
+      "downloadUrl": "https://github.com/u0ttl/maqam-cinematic-real-estate/raw/android-releases/MAQAM-V5.1.0-native-release.apk",
+      "fileSizeBytes": 38019496,
+      "fileSizeLabel": "36.3 MB",
+      "sha256": "c264aac13c2deeca717bdd5c469ca91230bdd082a01f260d282cbae9c1b09f37"
+    },
     {
       "versionName": "5.0.0-beta",
       "versionCode": 4,
